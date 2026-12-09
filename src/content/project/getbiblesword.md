@@ -4,7 +4,7 @@ Export installed CrossWire SWORD modules through a deterministic NDJSON stream. 
 
 [Repository](https://github.com/getbible/getbiblesword) · [Support](https://git.vdm.dev/getBible/support) · [All projects](/project/)
 
-Engineering preview: the repository identifies the `0.3.x` series as pre-stable. It exports native SWORD data; GetBible HTTP API formatting belongs to downstream builders. Its NDJSON contract `getbiblesword.ndjson/v1`, C ABI `1`, and product release are independently versioned.
+Engineering preview: the repository identifies the `0.4.x` series as pre-stable. It exports native SWORD data; GetBible HTTP API formatting belongs to downstream builders. Its NDJSON contract `getbiblesword.ndjson/v1`, C ABI `1`, and product release are independently versioned.
 
 `getBibleSword` is a GPL-2.0-only C++ extraction engine built directly on the
 official CrossWire SWORD engine. It provides both the standalone `getbiblesword`
@@ -17,7 +17,7 @@ kept alongside the exact source bytes; rendered text never replaces source data.
 
 ## Status
 
-The current `0.3.x` line is an engineering preview. Its all-driver conformance
+The current `0.4.x` line is an engineering preview. Its all-driver conformance
 suite, independent validator and byte-for-byte artifact round trip are complete.
 The final maintainer review of the public contract and classification policy is
 still required before the project is declared stable `1.0.0`.
@@ -26,7 +26,7 @@ The software release and output contract have separate versions:
 
 | Item | Current value | Meaning |
 |---|---|---|
-| Product release | `0.3.0` | Version of the executable, shared library and release archive |
+| Product release | `0.4.0` | Version of the executable, shared library and release archive |
 | Native ABI | `1` / `libgetbiblesword.so.1` | Stable C calling boundary for native and PHP extensions |
 | NDJSON contract | `getbiblesword.ndjson/v1` | Compatibility identifier consumers must check |
 | Contract version | `1` | Numeric value in each stream header |
@@ -37,27 +37,30 @@ new identifier and schema directory rather than silently changing v1.
 
 ## Download
 
-Linux release archives are published for `x86_64` and `arm64`, with a separate
-SHA-256 file for each archive. This example downloads and verifies the current
-version for the host architecture:
+The [VDM getBibleSword catalogue](https://get.vastdevelopmentmethod.com/getBible/-/packages/generic/getbiblesword) provides Linux archives for x86-64 and ARM64. Each archive includes the CLI and the native library. The [stable channel](https://get.vastdevelopmentmethod.com/getBible/-/packages/generic/getbiblesword-stable) identifies the latest fully published release.
+
+To download and verify version 0.4.0, run this in a new directory:
 
 ```sh
-version="$(curl -fsSL https://raw.githubusercontent.com/getbible/getbiblesword/main/VERSION)"
-case "$(uname -m)" in
-    x86_64) architecture=x86_64 ;;
-    aarch64|arm64) architecture=arm64 ;;
-    *) printf 'Unsupported architecture: %s\n' "$(uname -m)" >&2; exit 1 ;;
-esac
-archive="getbiblesword-${version}-linux-${architecture}.tar.gz"
-base="https://github.com/getbible/getbiblesword/releases/download/v${version}"
-curl -fLO "${base}/${archive}"
-curl -fLO "${base}/${archive}.sha256"
-sha256sum --check "${archive}.sha256"
-tar -xzf "$archive"
+(
+    set -eu
+    version=0.4.0
+    case "$(uname -m)" in
+        x86_64) architecture=x86_64 ;;
+        aarch64|arm64) architecture=arm64 ;;
+        *) printf 'Unsupported architecture: %s\n' "$(uname -m)" >&2; exit 1 ;;
+    esac
+    archive="getbiblesword-${version}-linux-${architecture}.tar.gz"
+    base="https://get.vastdevelopmentmethod.com/api/packages/getBible/generic/getbiblesword/${version}"
+    curl --fail --silent --show-error --location --remote-name "${base}/${archive}"
+    curl --fail --silent --show-error --location --remote-name "${base}/${archive}.sha256"
+    sha256sum --check "${archive}.sha256"
+    tar -xzf "$archive"
+    ./usr/bin/getbiblesword version
+)
 ```
 
-The archive uses a `/usr` install prefix. Extract it into a staging directory or
-install it with the package/deployment method appropriate for the target system.
+The archive uses a `/usr` install prefix. The example extracts it into the current directory and runs the local copy.
 
 ## Build
 
