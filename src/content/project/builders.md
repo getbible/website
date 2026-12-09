@@ -44,7 +44,7 @@ study-builder catalog
 study-builder build --resource all
 ```
 
-The extractor is downloaded from a pinned public release and verified by SHA-256. It does not require a GitHub token. A deliberately selected local executable must still report the pinned version and contract.
+Study Builder downloads its pinned extractor from the [VDM getBibleSword catalogue](https://get.vastdevelopmentmethod.com/getBible/-/packages/generic/getbiblesword) and verifies the SHA-256 recorded in its manifest. A deliberately selected local executable must still report the pinned version and contract.
 
 Build one commentary for development:
 
