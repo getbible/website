@@ -37,7 +37,7 @@ new identifier and schema directory rather than silently changing v1.
 
 ## Download
 
-The [VDM getBibleSword catalogue](https://get.vastdevelopmentmethod.com/getBible/-/packages/generic/getbiblesword) provides Linux archives for x86-64 and ARM64. Each archive includes the CLI and the native library. The [stable channel](https://get.vastdevelopmentmethod.com/getBible/-/packages/generic/getbiblesword-stable) identifies the latest fully published release.
+Each numbered getBibleSword release includes Linux archives for x86-64 and ARM64. Both archives contain the CLI and native library. The `release.json` manifest lists the files in the completed release and their SHA-256 digests. [Browse the getBibleSword package on VDM](https://get.vastdevelopmentmethod.com/getBible/-/packages/generic/getbiblesword).
 
 To download and verify version 0.4.0, run this in a new directory:
 
