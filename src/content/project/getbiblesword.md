@@ -37,30 +37,44 @@ new identifier and schema directory rather than silently changing v1.
 
 ## Download
 
-Each numbered getBibleSword release includes Linux archives for x86-64 and ARM64. Both archives contain the CLI and native library. The `release.json` manifest lists the files in the completed release and their SHA-256 digests. [Browse the getBibleSword package on VDM](https://get.vastdevelopmentmethod.com/getBible/-/packages/generic/getbiblesword).
+Each numbered Linux release includes the CLI, the `getbiblesword-v1` validator and the native library. Its `release.json` manifest lists the files and their SHA-256 digests. [Browse all versions on VDM](https://get.vastdevelopmentmethod.com/getBible/-/packages/generic/getbiblesword).
 
-To download and verify version 0.4.0, run this in a new directory:
+| Linux architecture | Release 0.4.0 | Checksum |
+| --- | --- | --- |
+| x86-64 (`x86_64`, `amd64`) | [Download archive](https://get.vastdevelopmentmethod.com/api/packages/getBible/generic/getbiblesword/0.4.0/getbiblesword-0.4.0-linux-x86_64.tar.gz) | [SHA-256](https://get.vastdevelopmentmethod.com/api/packages/getBible/generic/getbiblesword/0.4.0/getbiblesword-0.4.0-linux-x86_64.tar.gz.sha256) |
+| ARM64 (`aarch64`, `arm64`) | [Download archive](https://get.vastdevelopmentmethod.com/api/packages/getBible/generic/getbiblesword/0.4.0/getbiblesword-0.4.0-linux-arm64.tar.gz) | [SHA-256](https://get.vastdevelopmentmethod.com/api/packages/getBible/generic/getbiblesword/0.4.0/getbiblesword-0.4.0-linux-arm64.tar.gz.sha256) |
+
+### Install the CLI for your user
+
+Run the following on Linux to install both command-line tools under `~/.local/bin`. It downloads into a temporary directory and checks the archive before extracting the executables.
 
 ```sh
 (
     set -eu
     version=0.4.0
-    case "$(uname -m)" in
-        x86_64) architecture=x86_64 ;;
-        aarch64|arm64) architecture=arm64 ;;
-        *) printf 'Unsupported architecture: %s\n' "$(uname -m)" >&2; exit 1 ;;
+    case "$(uname -s)/$(uname -m)" in
+        Linux/x86_64|Linux/amd64) architecture=x86_64 ;;
+        Linux/aarch64|Linux/arm64) architecture=arm64 ;;
+        *) printf 'Unsupported system: %s %s\n' "$(uname -s)" "$(uname -m)" >&2; exit 1 ;;
     esac
+
     archive="getbiblesword-${version}-linux-${architecture}.tar.gz"
     base="https://get.vastdevelopmentmethod.com/api/packages/getBible/generic/getbiblesword/${version}"
-    curl --fail --silent --show-error --location --remote-name "${base}/${archive}"
-    curl --fail --silent --show-error --location --remote-name "${base}/${archive}.sha256"
+    download_dir="$(mktemp -d)"
+    trap 'rm -rf -- "$download_dir"' EXIT
+    cd "$download_dir"
+    curl -fsSLO --retry 3 "${base}/${archive}"
+    curl -fsSLO --retry 3 "${base}/${archive}.sha256"
     sha256sum --check "${archive}.sha256"
-    tar -xzf "$archive"
-    ./usr/bin/getbiblesword version
+    tar -xzf "$archive" ./usr/bin/getbiblesword ./usr/bin/getbiblesword-v1
+    install -d "$HOME/.local/bin"
+    install -m 0755 usr/bin/getbiblesword usr/bin/getbiblesword-v1 "$HOME/.local/bin/"
+    "$HOME/.local/bin/getbiblesword" version
 )
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
-The archive uses a `/usr` install prefix. The example extracts it into the current directory and runs the local copy.
+The version command should report `getBibleSword 0.4.0`. For an application that invokes the CLI, configure its executable path to the absolute path printed by `command -v getbiblesword`. The v3 Bible Builder accepts this path in `GETBIBLESWORD_BIN`, and Study Builder accepts it in `STUDY_BUILDER_GETBIBLESWORD`. Run `getbiblesword contract` to inspect the executable's NDJSON contract before using it to extract a module.
 
 ## Build
 
