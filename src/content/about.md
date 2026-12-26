@@ -25,6 +25,8 @@ For questions about the project, partnerships or its mission, email [getBible@Tr
 | Applications | Bring Scripture to phones, tablets, desktops, e-readers, browsers and Telegram | [Get Bible app](/project/app/) |
 | MCP | Connect compatible AI clients with Get Bible resources and tools | [MCP guide](/mcp/) |
 
+<div id="our-next-focus"></div>
+
 ## Read and study wherever you are
 
 In the [native Get Bible app](/project/app/), you can read a chapter, look up a word in a dictionary, follow a commentary and keep your own notes. Download a Bible to search it offline. The app uses Bible, Query and Search v3 alongside our study APIs.
