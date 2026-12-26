@@ -42,23 +42,19 @@ distributors.
 
 Direct library integration requires:
 
-- Linux with PHP 8.2, 8.3, 8.4, or 8.5.
-- The `getbiblesword` PHP extension, installed through PIE.
-- Joomla Framework Console, DI, Event, Filesystem, and Registry packages,
-  installed by Composer.
+- Linux with PHP 8.3, 8.4 or 8.5.
+- The `getbiblesword` PHP extension in the 0.1.x series.
+- Joomla Framework Console, Event and Registry 4, with DI and Filesystem 3 or 4, installed by Composer.
 - A readable SWORD module root.
 
+**Check the extension version first.** Scripture 2.0 [requires `ext-getbiblesword` `^0.1.0`](https://github.com/getbible/scripture/blob/main/composer.json). Use the [native extension installation instructions](https://github.com/getbible/scripture/blob/main/docs/installation.md#native-extension) for the tested 0.1.0 source archive if you need to install it. The 0.2.x extension described in the [standalone extension guide](/project/sword/) falls outside this constraint.
+
 ```bash
-pie install 'getbible/sword:^0.1.1'
 php --ri getbiblesword
-composer require getbible/scripture
+composer require 'getbible/scripture:^2.0'
 ```
 
-PIE owns the native-install confirmation and any administrator prompt. Version
-`0.1.1` is the first extension release whose source asset follows PIE's normal
-discovery convention. An already-installed `0.1.0` extension remains compatible
-with this package, but its published source asset cannot be installed by that
-one-command path.
+When upgrading from 1.x, check your PHP version and Joomla package constraints, then run `composer require 'getbible/scripture:^2.0' --with-all-dependencies`. The [2.0 release](https://github.com/getbible/scripture/blob/main/CHANGELOG.md) preserves the PHP API and snapshot format.
 
 The extension check is intentionally strict. Composer treats PHP extensions as
 platform requirements; it verifies that `ext-getbiblesword` is loaded but does
@@ -469,6 +465,8 @@ vendor/bin/getbible-scripture scripture:refresh --if-due
 ```
 
 Multiple installed modules can be selected by repeating `--module`. An explicit `scripture:refresh --module=KJV` forces that module's refresh rather than waiting for the interval.
+
+When a [CrossWire module](/crosswire/) changes, update the installed module through your application’s provisioning process first. Then refresh the snapshot. With the default native provider, rebuilding a snapshot reads the files already on disk.
 
 Doctor is read-only. Setup saves validated application configuration and can
 warm already-installed translations; it never installs the native extension or

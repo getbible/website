@@ -1,12 +1,10 @@
 # Desktop — the GetBible website as a desktop application
 
-A configurable C++ desktop shell opens the GetBible web reader through the operating system's native web engine. It packages the existing website for Linux, macOS, and Windows while preserving cookies and local storage.
+Open the [getBible.Life web reader](/project/app-getbible-life/) in a dedicated Linux, macOS or Windows window.
 
-[Repository](https://github.com/getbible/desktop) · [Support](https://git.vdm.dev/getBible/support) · [All projects](/project/)
+[Download packages](https://github.com/getbible/desktop/releases) · [Repository](https://github.com/getbible/desktop) · [Support](https://git.vdm.dev/getBible/support) · [All projects](/project/)
 
-This desktop shell and the native Flutter [GetBible App](/project/app/) are separate projects. The shell follows the capabilities and API version of its configured website; the default website is [app.getbible.life](https://app.getbible.life/), which currently uses Bible API v2. Build and Store packaging support do not imply that an application is already listed in every Store.
-
-A configurable C++ shell that turns an HTTPS website into a focused Linux, macOS, and Windows desktop application. It uses the operating system's native web engine through [CHOC](https://github.com/Tracktion/choc), preserves cookies and local storage, displays a branded offline page, disables the browser context menu, and prevents top-level navigation outside configured origins.
+A configurable C++ shell uses the operating system’s web engine through [CHOC](https://github.com/Tracktion/choc). It preserves local reading data between sessions and restricts top-level navigation to approved sites. The default profile opens [app.getbible.life](https://app.getbible.life/) with its [Bible v3](/api/bible/v3/) text, study tools and bookmarks. For a reader with native Flutter controls and local full-text search, see the [getBible app](/project/app/).
 
 ## Default GetBible profile
 
@@ -33,12 +31,18 @@ The default floating three-dot menu is disabled so it cannot cover controls owne
 - Top-level navigation restricted to configured HTTPS origins.
 - Right-click, middle-click, auxiliary buttons, and keyboard context menus disabled.
 - JavaScript and user-agent application detection for website-specific layouts.
-- Linux portable archive and Snap packaging.
+- Linux portable archive, Ubuntu DEB and Snap packaging.
 - Windows MSIX packaging with optional certificate signing.
 - macOS DMG packaging with optional Developer ID signing and notarization.
 - Automatic builds on every push to `main`.
 - Tag-driven GitHub Releases with all packages and SHA-256 checksums.
 - Optional Snap Store publication after the GitHub Release succeeds.
+
+## Refresh and reset
+
+Use **Refresh** to reload a page while keeping cookies and local storage. The native button remains available if the page stops responding. The keyboard shortcuts are `Ctrl+R` or `F5`, and `Command+R` on macOS.
+
+**Reset** asks for confirmation before clearing cookies, cache and website data. Export your notes and markings first. In the original Linux profile, WebKit can group data for sibling subdomains under the same website, so a reset may also clear their data.
 
 ## Repository layout
 
@@ -59,7 +63,18 @@ Generated metadata is written under `generated/` and should not be edited manual
 
 ## Linux quick start
 
-First obtain the source. The Linux, macOS, Windows, configuration, and validation commands below run from this checkout:
+For Ubuntu 24.04 or 26.04 on amd64, follow the [VDM Packages setup](https://get.vastdevelopmentmethod.com/assets/install.html?owner=getBible) for your distribution. Choose `noble` for 24.04 or `resolute` for 26.04. Once the feed is configured, install the `getbible-life` package.
+
+```bash
+sudo apt update
+apt-cache policy getbible-life
+sudo apt install getbible-life
+getbible-life
+```
+
+### Build from source
+
+Run the platform, configuration and validation commands from this checkout.
 
 ```bash
 git clone https://github.com/getbible/desktop.git
@@ -76,6 +91,8 @@ chmod +x scripts/*.sh
 ./scripts/build-linux.sh
 ./build/getbible-life
 ```
+
+To add a launcher for your desktop user, run `bash scripts/build-linux.sh --install`. To remove it while retaining website data, run `bash scripts/uninstall-linux.sh --local`.
 
 The bootstrap script fetches the pinned upstream CHOC revision. Repository maintainers can use `scripts/register-submodule.sh` when intentionally changing how their checkout records that dependency; ordinary builds do not require a repository commit.
 
@@ -123,7 +140,8 @@ Minimal profile:
     "name": "Example Portal",
     "slug": "example-portal",
     "id": "com.example.portal",
-    "version": "1.0.0",
+    "persistent": true,
+    "version": "1.0.2",
     "url": "https://portal.example.com/",
     "homepage_url": "https://portal.example.com/",
     "allowed_origins": ["https://portal.example.com"]
@@ -199,27 +217,18 @@ The internal destinations are `webapp://app/about` and `webapp://app/support`.
 
 Every push to `main` runs **Build all desktop targets** and produces downloadable workflow artifacts for:
 
-- Linux `.tar.gz`;
-- Linux `.snap`;
-- Windows `.msix`;
+- Linux `.tar.gz` and Ubuntu 24.04 and 26.04 amd64 `.deb` packages
+- Linux `.snap`
+- Windows `.msix`
 - macOS `.dmg`.
 
 Repository configuration and signing values are optional. The default GetBible profile is used when none are supplied.
 
 ## Releases and distribution
 
-Users can obtain available packages from the [release page](https://github.com/getbible/desktop/releases). Publishing a new release is a repository-maintainer action: after the intended commit passes the main-branch checks, a new matching semantic-version tag triggers the release workflow. Follow the repository's [automated release procedure](https://github.com/getbible/desktop/blob/HEAD/docs/AUTOMATED_RELEASES.md) when managing your own distribution.
+The [release page](https://github.com/getbible/desktop/releases) offers packages and `SHA256SUMS`. A matching semantic version tag starts the [release workflow](https://github.com/getbible/desktop/blob/HEAD/docs/AUTOMATED_RELEASES.md). It builds and tests the packages, publishes the Ubuntu DEBs to their VDM suites and verifies installation through APT on each Ubuntu version.
 
-**Build and publish release** then:
-
-1. builds all four packages;
-2. creates `SHA256SUMS`;
-3. creates the GitHub Release and uploads all packages;
-4. attempts Snap Store publication only afterward.
-
-When `SNAPCRAFT_STORE_CREDENTIALS` is absent, the final Store job fails clearly, but the GitHub Release and downloadable packages remain available.
-
-See [automated releases](https://github.com/getbible/desktop/blob/HEAD/docs/AUTOMATED_RELEASES.md) and [Snap Store distribution](https://github.com/getbible/desktop/blob/HEAD/docs/SNAP_STORE.md).
+[Snap Store publication](https://github.com/getbible/desktop/blob/HEAD/docs/SNAP_STORE.md) requires a manual workflow run with `publish_snap` enabled, a channel selected and `SNAPCRAFT_STORE_CREDENTIALS` configured.
 
 ## Validation
 
@@ -230,7 +239,7 @@ chmod +x scripts/*.sh
 
 ## Distribution channels
 
-- Linux: GitHub Release archive or Snap Store.
+- Linux packages include an archive, DEBs via VDM Packages and a Snap.
 - Windows: signed MSIX and Microsoft Store.
 - macOS: signed/notarized DMG or a separately prepared Mac App Store submission.
 
@@ -273,7 +282,8 @@ Or use:
     "name": "getBible.Life",
     "slug": "getbible-life",
     "id": "live.getbible.app",
-    "version": "1.0.0",
+    "persistent": true,
+    "version": "1.0.2",
     "url": "https://app.getbible.life/",
     "homepage_url": "https://app.getbible.life/",
     "allowed_origins": ["https://app.getbible.life"],
@@ -288,6 +298,10 @@ Or use:
 ```
 
 `app.url`, `app.homepage_url`, and every allowed origin must use HTTPS. The origin of `app.url` is automatically added to the allowed list.
+
+### Persistent website data
+
+`app.persistent` defaults to `true`, retaining persistent cookies, local storage, IndexedDB and cache. Set it to `false` for a fresh profile on every launch. Re-enabling persistence reopens the previous saved profile. Use distinct, stable `app.id` and `app.slug` values for separate websites. The build-time override is `WEBAPP_PERSISTENT`.
 
 ### Window and embedded menu
 
@@ -314,6 +328,8 @@ A support URL opens in the application only when its origin is included in `app.
 ### Branding
 
 `branding.icon` may point to a PNG or to a text file containing raw base64 PNG data. `WEBAPP_ICON_BASE64` takes priority in CI.
+
+For a profile outside the checkout, keep the icon next to its JSON file. The generator resolves relative paths from the configuration directory first, then the repository root.
 
 The generator produces:
 
@@ -388,7 +404,7 @@ The document root also receives:
   class="webapp-desktop-app getbible-life-desktop-app"
   data-webapp-desktop="true"
   data-webapp-desktop-platform="linux"
-  data-webapp-desktop-version="1.0.0"
+  data-webapp-desktop-version="1.0.2"
   data-webapp-desktop-slug="getbible-life">
 ```
 
@@ -409,7 +425,7 @@ html:not(.webapp-desktop-app) .desktop-only {
 On Linux, the native WebKit user agent retains its normal value and appends:
 
 ```text
-GetBibleLifeDesktop/1.0.0
+GetBibleLifeDesktop/1.0.2
 ```
 
 PHP example:

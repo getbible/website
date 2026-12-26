@@ -97,7 +97,7 @@ Translation abbreviations are lowercased and separated with semicolons. Fetch th
 </div>
 ```
 
-Each translation is fetched independently. Do not infer the available translations or their licensing from a fixed count in an old article.
+Loader fetches each translation independently. For a bilingual study page, keep the language and translation labels visible so readers can attribute each quotation. Check the catalogue entry for each edition’s terms before publishing the page.
 
 ## Reference syntax
 
@@ -109,7 +109,7 @@ Each translation is fetched independently. Do not infer the available translatio
 | Separate passages | `John 3:16-19;1 John 3:16` |
 | Common abbreviated book name | `Jn 3:16` |
 
-Use explicit book, chapter, and verse coordinates in published examples. Aliases are resolved by the Query service using Librarian's language-aware reference data. Each semicolon-separated reference should target one chapter. An unsupported alias, malformed reference, or missing passage needs correction; current Query API error handling should be used instead of relying on historical fallbacks.
+Use explicit book, chapter, and verse coordinates. The [Loader](https://github.com/getbible/loader/blob/master/src/js/core/Loader.js) splits references at semicolons and trims spaces. Each part must contain a digit and fit within 30 characters. Keep each part to one chapter. The Query service resolves book aliases using Librarian’s language-aware reference data.
 
 To inspect the exact upstream request independently of your page:
 
@@ -124,7 +124,9 @@ The Query API returns chapter-keyed Scripture groups rather than a single unwrap
 
 The distributed script registers a `DOMContentLoaded` listener, scans `.getBible` elements, and creates a Loader for each matching element. Include the script in the initial page with `defer`, as in the complete example. The default bundle does not advertise a public rescanning API for content injected after that event.
 
-Reference/translation responses are stored in the page origin's `localStorage` with a 30-day timestamp expiry. This is a reference cache; it is not the hash-verified offline corpus used by the newer reader applications. Browser storage restrictions, malformed stored values, or a full storage quota can surface as loading errors.
+Loader stores each reference and translation together in the page origin’s `localStorage`. For example, a request for `John 3:16` in KJV uses the key `getBible-kjv-John 3:16`. After 30 days, the next lookup fetches a fresh result. Browser storage restrictions, malformed stored values, or a full storage quota can surface as loading errors.
+
+If your application also saves chapters for offline reading, follow the [CrossWire and GetBible refresh requirements](/crosswire/) for those copies. Use the matching [Bible API v2](/api/bible/v2/) hashes. Loader’s timestamp covers only its own reference lookup.
 
 The default API URL is fixed in the [Api class](https://github.com/getbible/loader/blob/master/src/js/core/Api.js) to `https://query.getbible.net/v2/`. The documented HTML attributes do not include an API-version override. Test the data contract before adapting the source to another endpoint.
 

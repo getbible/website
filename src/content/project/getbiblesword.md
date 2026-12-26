@@ -4,16 +4,9 @@ Export installed CrossWire SWORD modules through a deterministic NDJSON stream. 
 
 [Repository](https://github.com/getbible/getbiblesword) · [Support](https://git.vdm.dev/getBible/support) · [All projects](/project/)
 
-Engineering preview: the repository identifies the `0.4.x` series as pre-stable. It exports native SWORD data; GetBible HTTP API formatting belongs to downstream builders. Its NDJSON contract `getbiblesword.ndjson/v1`, C ABI `1`, and product release are independently versioned.
+The [Bible v3 and Study v1 builders](/project/builders/) use getBibleSword to read [CrossWire’s SWORD modules](/crosswire/). The extractor keeps the original bytes alongside the official SWORD engine’s interpretation. This lets a builder verify the source and choose the right text for a verse, dictionary entry or commentary.
 
-`getBibleSword` is a GPL-2.0-only C++ extraction engine built directly on the
-official CrossWire SWORD engine. It provides both the standalone `getbiblesword`
-CLI and the stable `libgetbiblesword.so.1` C ABI.
-
-It exports every SWORD module family through deterministic NDJSON: Biblical
-texts, commentaries, dictionaries, lexicons, general books, daily devotionals,
-maps, images and other generic resources. SWORD's official interpretation is
-kept alongside the exact source bytes; rendered text never replaces source data.
+In addition to Biblical texts, commentaries, dictionaries and lexicons, the engine can export general books, daily devotionals, maps, images and other generic resources.
 
 ## Status
 
@@ -78,8 +71,9 @@ The version command should report `getBibleSword 0.4.0`. For an application that
 
 ## Build
 
-Dependencies are C and C++20 compilers, CMake 3.25+, Ninja and pkg-config.
-Official builds use the pinned CrossWire SWORD 1.9.0 PIC static archive.
+Install C and C++20 compilers, CMake 3.25 or newer, Ninja, pkg-config and the ICU development library (`libicu-dev` on Ubuntu). Official builds use the pinned CrossWire SWORD 1.9.0 PIC static archive.
+
+The official standalone CLI links ICU statically. Deployments of the C ABI library and builds using the system SWORD provider also need the distribution’s shared ICU runtime.
 
 ```sh
 git clone https://github.com/getbible/getbiblesword.git
@@ -123,16 +117,14 @@ stream as contract diagnostics.
 
 ## Downstream integration
 
-Existing Builder integrations should retain `getbiblesword` as a subprocess
-boundary:
+Existing builders should keep `getbiblesword` in a separate process.
 
-1. run `list` or `extract` with an explicit SWORD root;
-2. independently validate the completed stream;
-3. require the v1 contract, consecutive sequence numbers, a valid footer digest
-   and `success: true`;
-4. transform validated records in a separate application-specific adapter; and
-5. use decoded `base64` bytes as authoritative, not the optional `utf8`, rendered
-   or stripped convenience views.
+1. Run `list` or `extract` with an explicit SWORD root.
+2. Independently validate the completed stream. Check the v1 contract, consecutive sequence numbers, a valid footer digest and `success: true`.
+3. Preserve the original bytes decoded from `base64` for verification and reconstruction.
+4. Transform validated records into the format your application needs.
+
+For text processing, version 0.4.0 adds `entry.normalized_raw` for markup and `entry.normalized_stripped` for plain text. Both already use UTF-8. Read each field only when present and non-null. Keep the original data and any diagnostic if the engine cannot produce a projection.
 
 See the [downstream integration guide](https://github.com/getbible/getbiblesword/blob/HEAD/docs/downstream-integration.md) for the
 record map and Bash, Python, Node/TypeScript and PHP examples. AI tools and agents
@@ -181,8 +173,7 @@ int main(void) {
 Use `pkg-config --cflags --libs getbiblesword` or CMake target
 `getBibleSword::getBibleSword`. The complete callback, ownership, status,
 concurrency and ABI-versioning rules are in the [C ABI v1 guide](https://github.com/getbible/getbiblesword/blob/HEAD/docs/c-api-v1.md).
-The shared library is the foundation for the planned native Zend extension; this
-repository remains PHP-independent.
+The [SWORD extension for PHP](/project/sword/) uses this ABI to stream installed modules directly into PHP. For Bible applications that need individual books, chapters and verses as objects, see [Scripture](/project/scripture/).
 
 ## Documentation
 

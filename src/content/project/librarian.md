@@ -4,9 +4,7 @@ Resolve Bible references, retrieve chapters and verses, and search translations 
 
 [Repository](https://github.com/getbible/librarian) · [Support](https://git.vdm.dev/getBible/support) · [All projects](/project/)
 
-The Python package name is `getbible`; the project repository is `librarian`. Package versions and Bible API versions are separate. The source reviewed here documents API v2 as its default; do not assume changing a package major version automatically selects Bible API v3. Select a release whose documented data contract matches your deployment.
-
-GetBible Librarian is the Python library used to resolve scripture references, retrieve verses, and perform Unicode-aware searches against GetBible API translations. It supports standalone scripts as well as threaded and multi-process API services.
+Install the Python package `getbible` to use Librarian. The library defaults to [Bible API v2](/api/bible/v2/). Select [v3](/api/bible/v3/) when you need the word and annotation data supplied by a translation. Its own release number is independent of the data version. If you operate a [Query or Search service](/project/api/), match each runtime to its versioned data directory and keep the caches separate.
 
 - Primary project home: <https://git.vdm.dev/getBible/librarian>
 - GitHub deployment and releases: <https://github.com/getbible/librarian>
@@ -19,12 +17,7 @@ GetBible Librarian is the Python library used to resolve scripture references, r
 python -m pip install getbible
 ```
 
-Python 3.10 or newer is required.
-
-Version 3.0 narrows translation metadata in reference and search responses to
-six API fields. See the [field contract and migration](https://github.com/getbible/librarian/blob/HEAD/docs/TRANSLATION_METADATA.md)
-before upgrading from 2.x. This source prepares `3.0.0`; pin
-`getbible==3.0.0` after that version has been published.
+Librarian 3.1 requires **Python 3.11 or newer**. Upgrade the interpreter first if your application uses Python 3.10. The six translation fields introduced in 3.0 and `SEARCH_ENGINE_VERSION = 5` remain unchanged in 3.1. Applications upgrading from 2.x should review the [translation metadata changes](https://github.com/getbible/librarian/blob/HEAD/docs/TRANSLATION_METADATA.md).
 
 ## Retrieve scripture
 
@@ -49,6 +42,23 @@ Each chapter includes only these translation fields: `translation`,
 `abbreviation`, `lang`, `language`, `direction`, and `encoding`, as present in
 the source. Book/chapter metadata, `ref`, and `verses` keep their existing
 structure.
+
+### Read a v3 passage
+
+Set `version` on the client. The same setting works with the public service and a local repository containing a `v3/` directory.
+
+```python
+from getbible import GetBible
+
+bible = GetBible(version="v3")
+chapter = bible.select("John 3:16", "kjv")["kjv_43_3"]
+verse = chapter["verses"][0]
+print(verse["text"])
+for token in verse.get("tokens", []):
+    print(token)
+```
+
+Keep the returned verse objects intact. An edition can supply `tokens`, `spans` and paragraph markers. To display the whole chapter with headings, notes or cross-references, fetch the [static chapter](/api/bible/v3/#chapter-editorial-layout). The [Query and Search guide](https://github.com/getbible/api/blob/main/docs/RUNTIME_ENDPOINTS.md#response-data-and-v3-metadata) explains how the services use the same library.
 
 ## Search scripture
 
@@ -211,7 +221,7 @@ python -m venv .venv
 
 This creates or reuses `.venv`, installs every development tool, and runs the
 local deterministic release gate. GitHub's manually dispatchable **CI**
-workflow is the authoritative Python 3.10–3.14 check. Live API tests remain
+workflow is the authoritative Python 3.11–3.15 check. Live API tests remain
 separate and intentionally opt-in:
 
 ```bash
@@ -361,7 +371,7 @@ The book resolver uses bundled Unicode-normalized alias tries. It tries the requ
 
 ### Local API-compatible repository
 
-The same client can read API v2-compatible files from disk. A string path or a `pathlib.Path` can be used:
+The same client can read versioned API files from disk. A string path or a `pathlib.Path` can be used:
 
 ```python
 from pathlib import Path
@@ -389,6 +399,8 @@ Expected paths include:
 /srv/getbible-data/v2/kjv.json
 /srv/getbible-data/v2/kjv.sha
 ```
+
+To use v3 locally, pass `version="v3"` and point `repo_path` at the directory **containing** `v3/`. Check that the corresponding files and hashes come from the same API version.
 
 The `.sha` resource is optional for local fixtures and required for remote
 repositories. Production local mirrors should opt into the same enforcement.
@@ -783,7 +795,7 @@ from getbible import GetBible
 bible = GetBible(cache_ttl=timedelta(days=7))
 ```
 
-Freshness is checked lazily on the next relevant request. There is no timer and no worker wake-up cycle.
+Librarian checks freshness on the next relevant request. If your application serves an independent cache before it calls Librarian, schedule its own checks against the [published hashes](/crosswire/). A corrected chapter must reach readers even when your application can answer from storage.
 
 By default, each process deterministically shortens individual translation
 refresh intervals by up to 10 percent. This `cache_ttl_jitter` spreads source
@@ -1357,11 +1369,7 @@ paths.
    `SEARCH_ENGINE_VERSION`, now `5`. Its previous value was `4`; the source SHA
    can stay the same while the response shape changes. Source-generation
    namespaces alone do not distinguish library response versions.
-5. Pin `getbible==3.0.0` once the existing release workflow publishes it. Before
-   publication, test this checkout or a wheel built from the reviewed commit;
-   an immutable full-commit Git dependency pin can identify that same source
-   revision. The version change in this repository does not itself publish a
-   package or create a release tag.
+5. Test a reference lookup and a search on your supported Python version, then pin the tested [package release](https://pypi.org/project/getbible/#history) in your application’s dependency file.
 
 Verified source translation caches do not need to be deleted for this
 migration: the projection happens when results are assembled. Matching criteria

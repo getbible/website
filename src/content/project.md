@@ -1,27 +1,36 @@
 # Tools with a shared purpose
 
-Explore the libraries, applications, integrations and builders that bring Get Bible into everyday use. Some are deployed applications, some are developer utilities, and some are projects you can help test and advance.
+Explore the libraries, applications, integrations and builders that bring Get Bible into everyday use. Choose a reader for your device, add Scripture to a site or run your own service.
 
 ## Start at the right layer
 
 | You want to… | Start with |
 | --- | --- |
+| Read a passage in a terminal | [GetVerse](/project/getverse/) |
 | Work with Bible data in Python | [Librarian](/project/librarian/) |
 | Embed Scripture in a website | [JavaScript loader](/project/loader/) |
 | Add Bible reading to Joomla | [Joomla package, component and plugin](/project/joomla/) |
 | Run a Telegram Bible experience | [Robot](/project/robot/) |
-| Help build the cross-platform app | [Get Bible app](/project/app/) |
-| Explore an existing desktop client | [Desktop](/project/desktop/) |
-| Explore the web reader project | [Web app](/project/app-getbible-life/) |
+| Study offline on a phone, tablet or computer | [Native Get Bible app](/project/app/) |
+| Read on an XTEINK device | [Get Bible for XTEINK](/project/xtapp/) |
+| Open the web reader in a desktop window | [Desktop](/project/desktop/) |
+| Study Scripture in a browser | [Web app](/project/app-getbible-life/) |
 | Work with local SWORD modules | [GetBibleSword](/project/getbiblesword/), [SWORD extension](/project/sword/), [Scripture](/project/scripture/) |
-| Understand how API data is produced | [API builders](/project/builders/) |
+| Follow a SWORD module into an API | [CrossWire](/crosswire/) and [API builders](/project/builders/) |
+| Host and monitor the services | [API server manager](/project/api/) |
 | Connect an AI application | [MCP documentation](/mcp/) |
 
-## The next Get Bible app
+## Choose a reader
 
-The [Get Bible app](/project/app/) is under development. It uses API v2 today, with v3 and study-resource integration planned as future work. The ambition is to bring it to app stores and desktops. Help by building it, testing the current experience and contributing to the next stage.
+The [native app](/project/app/) uses Bible v3 for reading and word study, with downloadable Bibles, dictionaries and commentaries. The [XTEINK app](/project/xtapp/) uses compact v2 chapters for e-ink displays. [Find it in the XTEINK app store](https://inkapp.xteink.com/2022-getbible).
 
-The existing desktop and web projects remain separately documented. Their maturity, build process and feature set are described in their own guides; they are not interchangeable releases of the developing app.
+Open [getBible.Life](https://app.getbible.life/) in a browser or use the [desktop client](/project/desktop/) to give the same reader its own window. In [Telegram](/project/robot/), select and arrange verses before sharing them in a chat.
+
+## Other project resources
+
+The [Daily Scripture archive](https://github.com/getbible/daily-scripture) shows how earlier daily readings were published in Markdown, HTML, JSON and Telegram formats. For a current passage in your own application, resolve the reference with the [Query API](/api/query/).
+
+This [documentation website](https://github.com/getbible/website) builds its HTML, Markdown, search index and [AI documentation index](/llms.txt) from the same guides. Use **Source** on a guide to suggest an improvement.
 
 ## Reuse and contribute
 

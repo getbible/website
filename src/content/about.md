@@ -18,17 +18,18 @@ For questions about the project, partnerships or its mission, email [getBible@Tr
 
 | Layer | What it does | Start here |
 | --- | --- | --- |
+| Scripture and study sources | Supply the SWORD modules behind the Bible, dictionary and commentary APIs | [CrossWire](/crosswire/) |
 | Builders | Produce versioned Bible, dictionary, commentary and bookmark datasets through open source workflows | [API builders](/project/builders/) |
 | APIs | Deliver Scripture and study data, resolve references and search Bible text | [API documentation](/api/) |
 | Libraries and tools | Help developers consume APIs, embed Scripture or work with local modules | [Projects](/project/) |
-| Applications | Bring Scripture into websites, desktops, Telegram and the developing cross-platform app | [Get Bible app](/project/app/) |
+| Applications | Bring Scripture to phones, tablets, desktops, e-readers, browsers and Telegram | [Get Bible app](/project/app/) |
 | MCP | Connect compatible AI clients with Get Bible resources and tools | [MCP guide](/mcp/) |
 
-## Our next focus
+## Read and study wherever you are
 
-The [Get Bible app](/project/app/) is under development. It currently uses Bible API v2. Our intended direction is to advance it to v3 and integrate dictionaries, commentaries and the wider study ecosystem, then work toward app-store and desktop distribution.
+In the [native Get Bible app](/project/app/), you can read a chapter, look up a word in a dictionary, follow a commentary and keep your own notes. Download a Bible to search it offline. The app uses Bible, Query and Search v3 alongside our study APIs.
 
-That is work to help shape and test, rather than a promise that those integrations or store releases are available today. Explore the source and contribute testing, accessibility feedback, platform expertise or implementation work.
+On an [XTEINK e-reader](/project/xtapp/), you can open the daily verse, save whole books for a journey and share a passage by QR code. Get Bible is available in the [XTEINK app store](https://inkapp.xteink.com/2022-getbible).
 
 ## Read, build or contribute
 
@@ -40,5 +41,9 @@ That is work to help shape and test, rather than a promise that those integratio
 ## Open source and content rights
 
 Code and data are available through the [Get Bible GitHub organization](https://github.com/getbible). Check the license in each repository and the metadata for each translation or study work you use. An open API is a delivery mechanism; it does not remove the attribution or reuse requirements of the underlying material.
+
+## CrossWire and the SWORD Project
+
+**[CrossWire](/crosswire/)** is our most important partner in Scripture distribution. The SWORD modules its community maintains are the source of truth for the Bible text we share. We check for updates every month so that a correction can reach everyone who reads that passage.
 
 All public questions go to the [central support desk](https://git.vdm.dev/getBible/support).

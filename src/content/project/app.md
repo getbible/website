@@ -1,28 +1,53 @@
-# GetBible App — help build the native reader
+# getBible — the native Bible reader
 
-The GetBible App is the cross-platform Flutter project for Android, iOS, web, Windows, macOS, and Linux. It brings the GetBible reader experience into native controls with local Scripture caching and study data.
+Read and search a Bible offline, study a word in its original language or follow a commentary without losing your place. The reader uses native Flutter controls.
 
-[Repository](https://github.com/getbible/app) · [Support](https://git.vdm.dev/getBible/support) · [All projects](/project/)
+[Download builds](https://github.com/getbible/app/releases) · [Repository](https://github.com/getbible/app) · [Support](https://git.vdm.dev/getBible/support) · [All projects](/project/)
 
-**Under development.** The app currently uses Bible API v2. Store publication, complete feature parity, and physical-device verification are still ahead. Bible API v3, dictionaries, commentaries, and broader study integration are future priorities, not released features. Developers and testers can help move the project toward those goals.
+The getBible app brings the [web reader](/project/app-getbible-life/) experience to phones, tablets and desktops. Choose a package for your device from GitHub Releases. The [installation guide](https://github.com/getbible/app/blob/HEAD/docs/INSTALLING.md) explains the pre-release labels, signing requirements and checksums. Linux users can also install the `getbible` preview from [VDM Packages](https://get.vastdevelopmentmethod.com/assets/install.html?owner=getBible). The separate [getBible.Life desktop shell](/project/desktop/) opens the web reader in a dedicated window.
+
+If you still use a build from before Alpha 5, export your private work first. Alpha 5 changed package and database names and requires a [clean installation](https://github.com/getbible/app/blob/HEAD/docs/INSTALLING.md#alpha-5-requires-a-clean-installation). Earlier data does not migrate automatically.
+
+## Read and study a passage
+
+1. Select the Bible name to view its licence and source. Search by name, language or abbreviation and choose **Open in reader**. Switching Bibles keeps the same passage where the new edition has it.
+2. Tap the passage to choose a book and chapter. The [Bible v3](/api/bible/v3/) data supplies the books, introductions, headings and verse text available in each edition.
+3. Tap a word for a [dictionary](/api/dictionaries/v1/) definition, or select a phrase to search for it. Where the edition supplies them, Strong’s numbers, lemmas and transliterations help connect words to the original language.
+4. Open a [commentary](/api/commentaries/v1/) from a verse or chapter. Tap a citation for a [reference preview](/api/query/v3/). Close it to return to the commentary or choose **Open in reader** to move to the verse.
+
+Use [Search v3](/api/search/v3/) online to find a phrase across a translation or narrow it to a testament or selected books. **Installed** searches a fully downloaded Bible locally. Choose **Online** explicitly for filters available only from the service.
+
+## Bookmarks, notes and notebooks
+
+A verse can belong to several personal or [shared topics](/api/bookmarks/v1/). Open a topic to read the verses in your selected Bible. **Copy to my markings** makes a private copy of a public topic that you can edit independently.
+
+Inline notes and whole-verse markings follow the verse across translations. Markings on selected words stay with the original translation. Use **Notebooks** for longer reflections or sermon drafts with attributed Scripture quotations.
+
+Under **Backup and restore**, choose **Complete private backup** to keep notebooks, drafts, notes, markings, preferences and reading position. **Website-compatible backup** exports a file for the web app and omits notebooks. Store these readable JSON files privately. Download public resources again on a new device.
+
+## Prepare for offline reading
+
+Open **Downloads & storage** to watch the selected Bible and the dictionary and commentary collections download in the background. Keep the app active until the resources you need are ready. Turn off **Keep offline** to remove an individual resource and exclude it from automatic downloads. The complete public bookmark collection is a separate download.
+
+Once 30 days have passed since a successful check, the app checks for revisions the next time you open it or use the resource. **Check for updates** runs the check immediately. A changed resource replaces the installed copy only after verification and indexing succeed. See [how getBible stays in sync with CrossWire](/crosswire/).
 
 ## Supported targets
 
 | Target | Development/test command | Distribution output |
 |---|---|---|
-| Android | `flutter run -d android` | APK or Play Store AAB |
-| iOS/iPadOS | `flutter run -d ios` | Xcode archive/App Store package |
-| Web | `flutter run -d chrome` | Static files in `build/web` |
-| Windows | `flutter run -d windows` | Windows runner bundle |
-| macOS | `flutter run -d macos` | macOS application bundle |
-| Linux | `flutter run -d linux` | Linux runner bundle |
+| Android | `flutter run -d android` | Development APK, optional signed APK or AAB |
+| iOS/iPadOS | `flutter run -d ios` | Simulator ZIP, unsigned device bundle or signed IPA |
+| Web | `flutter run -d chrome` | Static website with an offline application shell |
+| Windows | `flutter run -d windows` | Setup EXE and portable ZIP |
+| macOS | `flutter run -d macos` | DMG and app ZIP |
+| Linux | `flutter run -d linux` | DEB, RPM, Arch package and portable archive |
 
 ## Requirements
 
-- Flutter stable 3.44.6 or newer
-- Dart 3.12.2 or newer
-- Android Studio/SDK for Android builds
-- macOS with Xcode for iOS builds
+- Use the Flutter SDK pinned in [`.flutter-version`](https://github.com/getbible/app/blob/HEAD/.flutter-version) and Dart 3.12.2 or newer.
+- Install Android Studio and the Android SDK for Android builds.
+- Use macOS with Xcode for iOS and macOS builds.
+- Install the corresponding platform toolchain for Windows or Linux. See [local development](https://github.com/getbible/app/blob/HEAD/docs/LOCAL_DEVELOPMENT.md).
 
 ## Start developing
 
@@ -45,14 +70,7 @@ flutter pub get
 flutter run -d chrome
 ```
 
-For Android, enable developer mode/USB debugging or start an emulator, then run `flutter devices` followed by `flutter run`. GitHub Actions also publishes two downloadable artifacts after a successful `main` build:
-
-- `getBible-live-debug-apk` for installation on an Android test device.
-- `getBible-live-web`, containing the compiled static web application.
-
-Open the successful workflow run’s **Artifacts** section to download them. Web files must be served by an HTTP server; opening `index.html` directly is not supported. A permanent GitHub Pages preview can be enabled later after the repository is public and Pages is configured to deploy from GitHub Actions.
-
-**pub.dev is not an application testing service.** It is Dart and Flutter’s public package registry. This application is not intended to be published there as a reusable package. Test builds belong in GitHub Actions artifacts, GitHub Pages, TestFlight, Play Console internal testing, or locally attached Flutter devices.
+For Android, enable USB debugging or start an emulator, then run `flutter devices` and select the device with `flutter run`. For a pull request, open its successful **Flutter CI** run and choose the versioned package for your platform under **Artifacts**. Use the iOS simulator bundle for testing on a Mac or a signed build for a physical iPhone or iPad. Serve a compiled web build over HTTP.
 
 ## Quality checks
 
@@ -63,7 +81,7 @@ flutter test
 flutter build apk --debug
 ```
 
-CI runs the same checks and uploads an unsigned debug APK plus a compiled web build. Consult [testing](https://github.com/getbible/app/blob/HEAD/docs/TESTING.md) before merging reader, storage, backup, or cache changes.
+CI also tests native Linux reading, study and offline use, verifies startup and persistence in a browser, and builds packages on each target platform. See [testing](https://github.com/getbible/app/blob/HEAD/docs/TESTING.md) for device checks.
 
 ## Release builds
 
@@ -84,26 +102,26 @@ Signing keys and provisioning profiles must never be committed. Complete instruc
 
 ## Architecture
 
-The code is divided into domain models/contracts, data adapters, application state, services, and presentation. SQLite is accessed through Drift's executor; network responses are parsed into strongly typed immutable models. Opened chapters are cached, their SHA endpoints are checked, and usable cached Scripture remains available when verification cannot reach the network.
+Flutter renders the reader directly. Each API has a typed adapter, and the local repositories use Drift and SQLite. The reader can show saved Scripture when the network is unavailable and indicates whether it could verify the copy.
 
 ```text
 lib/
-  application/       lifecycle and reader state
-  core/              errors, JSON validation, starter groups
-  data/api/          GetBible API v2 client
-  data/database/     local SQLite schema and platform executors
-  data/repositories/ cache and persistence implementations
-  domain/models/     versioned data contracts
-  domain/repositories/abstract persistence contracts
-  presentation/      native Flutter reader UI
-  services/          backup, search, Markdown
+  application/          reader lifecycle and study controllers
+  core/                 errors, validation, identity and localisation
+  data/api/             shared transport and typed API clients
+  data/database/        local SQLite schema and platform executors
+  data/repositories/    cache and persistence implementations
+  domain/models/        versioned data contracts
+  domain/repositories/  persistence contracts
+  presentation/         native reader, search and study controls
+  services/             Scripture mapping, backup and Markdown
 ```
 
 See [architecture](https://github.com/getbible/app/blob/HEAD/docs/ARCHITECTURE.md) and [data contracts](https://github.com/getbible/app/blob/HEAD/docs/DATA_AND_BACKUPS.md).
 
 ## Privacy
 
-Notes, markings, preferences, cached Scripture, and reading position are stored locally. The app has no accounts, advertising, analytics, or tracking. Network traffic is limited to resources required for Scripture and daily-passage retrieval. See [privacy policy draft](https://github.com/getbible/app/blob/HEAD/docs/PRIVACY.md).
+Notes, notebooks, markings, preferences and reading position stay on your device. No account is required. Online search sends the phrase and filters you choose. Reference and study requests send the selected passage or public resource identifiers. See the [privacy policy draft](https://github.com/getbible/app/blob/HEAD/docs/PRIVACY.md).
 
 ## Branding
 
@@ -115,6 +133,10 @@ All platform launchers, favicons, splash artwork, window icons, and in-app ident
 - [Architecture](https://github.com/getbible/app/blob/HEAD/docs/ARCHITECTURE.md)
 - [API and cache workflow](https://github.com/getbible/app/blob/HEAD/docs/API_AND_CACHE.md)
 - [Data and backup compatibility](https://github.com/getbible/app/blob/HEAD/docs/DATA_AND_BACKUPS.md)
+- [Dictionaries](https://github.com/getbible/app/blob/HEAD/docs/dictionaries.md)
+- [Commentaries](https://github.com/getbible/app/blob/HEAD/docs/commentaries.md)
+- [Public topics and private copies](https://github.com/getbible/app/blob/HEAD/docs/public-topics.md)
+- [Notebooks](https://github.com/getbible/app/blob/HEAD/docs/notebooks.md)
 - [Feature-parity ledger](https://github.com/getbible/app/blob/HEAD/docs/FEATURE_PARITY.md)
 - [Web-to-Flutter parity contract](https://github.com/getbible/app/blob/HEAD/docs/WEB_FLUTTER_PARITY.md)
 - [Source-backed parity audit (July 2026)](https://github.com/getbible/app/blob/HEAD/docs/PARITY_AUDIT_2026-07.md)
@@ -126,62 +148,26 @@ All platform launchers, favicons, splash artwork, window icons, and in-app ident
 
 ## License
 
-The existing repository license is retained in [LICENSE](https://github.com/getbible/app/blob/HEAD/LICENSE). Scripture translations remain subject to the license and copyright metadata returned by GetBible API v2; the application license does not relicense translation content.
-
+The [application licence](https://github.com/getbible/app/blob/HEAD/LICENSE) covers the source code. Check the selected translation’s details and the notices for each study resource before reusing the content.
 
 ## Feature-parity ledger
 
-Status meanings: **Implemented** exists in source; **Partial** needs remaining UX/integration work; **Pending verification** requires platform/device confirmation.
-
-| Area | Status | Implementation / remaining gate |
-|---|---|---|
-| Typed API v2 and dynamic indexes | Implemented | `GetBibleApiClient`, `CachedBibleRepository` |
-| SQLite notes/markings/preferences/cache | Implemented | `LocalDatabase` and SQL repositories |
-| SHA verification and offline chapter fallback | Implemented | Three freshness states shown by reader |
-| Native line/paragraph reader | Implemented | `ReaderScreen`; no WebView |
-| Translation/book/chapter selection | Implemented | Dynamic selectors |
-| Last passage persistence | Implemented | Exact verse restoration/centering needs expanded widget integration |
-| Swipe and cross-book navigation | Implemented core | Shared cross-book turn operation, horizontal swipe, Alt+arrow shortcuts, arrows/mobile row, and tested deliberate double-boundary intent; device gesture QA remains |
-| Deep links/shareable links | Partial | Parser exists; GoRouter/platform association needs integration tests |
-| RTL and appearance modes | Implemented | Device selection behavior still requires QA |
-| Contextual selection toolbar | Partial | Verse-number and native selected-text menus expose the active group, searchable compact all-group palette, note/removal actions, and preserve native copy controls; exact overlay-positioning widget tests remain |
-| Whole/text markings and overlap rules | Implemented core | Whole-verse recolor/removal, selected-range marking/removal, overlap rendering, active group memory, searchable Study card grid, per-marking open/delete, and add/edit/recolor/delete group UI exist; full journey tests and backup UI remain |
-| Inline notes | Implemented core | Add/edit/delete editor opens under its verse and saved note folds inline; keyboard-shortcut and full widget journey tests remain |
-| Search modes and isolate execution | Partial | Full filter UI, total-result count, isolate search, and progressive 20-result rendering exist; cooperative corpus parsing, match highlighting, seven-second arrival emphasis, and cancellation tests remain |
-| Website-compatible backups | Implemented core | Model validation/merge exists; native file picker/share UI remains |
-| Markdown generation | Implemented core | Native copy/share/save UI remains |
-| Complete website localization | Partial | All 69 compact website locale packs are mirrored and contract-tested; Flutter runtime message loading and full widget adoption remain |
-| Approved GetBible branding | Implemented | Supplied artwork is installed for Android, iOS, macOS, Windows, Linux, web, splash, and the reader header; CI verifies exact hashes |
-| Accessibility | Partial | Safe area, semantics, scaling foundations; full focus/screen-reader audit remains |
-| CI | Implemented | Format, analyze, tests, Android debug artifact |
-| Signed store distribution | External | Requires Apple/Google credentials and store review |
-
-This ledger is intentionally candid. “Ready for distribution” means every Partial row applicable to mobile is completed, automated checks pass, release artifacts build, and the manual QA matrix is signed off.
-
+The [feature ledger](https://github.com/getbible/app/blob/HEAD/docs/FEATURE_PARITY.md) tracks how the Flutter reader compares with the web reader. It records implemented features, remaining differences and checks that require a physical device. When reporting a difference, include the build, platform, translation and passage.
 
 ## GetBible API and cache workflow
 
-Base URL: `https://api.getbible.net/v2`.
+The reader uses `https://api.getbible.net/v3` as its Bible API root.
 
-| Resource | Endpoint | Cache behavior |
+| Resource | Endpoint | Reader behaviour |
 |---|---|---|
-| Translations | `/translations.json` | Refresh after seven days; changed translation SHA invalidates subordinate indexes/corpus. |
-| Books | `/{translation}/books.json` | Dynamic; changed book SHA invalidates that book. |
-| Chapters | `/{translation}/{book}/chapters.json` | Dynamic; changed chapter SHA invalidates only that chapter. |
-| Chapter | `/{translation}/{book}/{chapter}.json` | Cached after opening. |
-| Chapter SHA | `/{translation}/{book}/{chapter}.sha` | Checked before using a network-verified cached chapter. |
-| Full translation | `/{translation}.json` | Download only for deliberate search/offline workflows; bind cache to translation SHA. |
+| Translations | `/translations.json` | Discover editions and translation hashes |
+| Books | `/{translation}/books.json` | Discover source book IDs, names and hashes |
+| Chapters | `/{translation}/{book}/chapters.json` | Locate individual chapter files and their hashes |
+| Book | `/{translation}/{book}.json` | Read introductions and nested records where supplied |
+| Chapter | `/{translation}/{book}/{chapter}.json` | Store the verified source bytes |
+| Full translation | `/{translation}.json` | Install the selected Bible for offline reading |
 
-Freshness states are `fresh`, `cachedVerified`, and `cachedUnverified`. A failed network/hash check must not erase a valid cached chapter. Malformed cached JSON is discarded. Storage bookkeeping failure must not hide usable Scripture already fetched or verified.
-
-Chapter activation uses the MCP consistency sequence: read the chapter SHA,
-download and fully parse the chapter, then read the SHA again. If the source
-rotated, retry once from the new SHA. Only a payload bracketed by identical
-hashes is activated. SQLite's single-row upsert is the atomic activation point;
-the previous row remains the last-known-good value on any preceding failure.
-
-API responses must remain dynamically discovered; never hard-code available translations, book names, chapter counts, or verse counts. Timeouts, non-2xx responses, malformed UTF-8/JSON, and empty resources are typed failures.
-
+For a chapter download the reader checks the corresponding `.sha` file before and after retrieval, then compares the digest of the original response bytes. A change during download or a failed verification leaves the previous valid copy available. The reader preserves verse text and the source information used for dictionary links and formatting. It discovers book and verse numbers from each edition, including books outside the usual 66.
 
 ## Support and source documentation
 

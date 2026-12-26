@@ -61,24 +61,48 @@ Specify the translation, source module and API version when they matter. A model
 | `commentaries` | `v1` | Module discovery, coverage, introductions, comments and checksums | [Commentaries](/api/commentaries/) |
 | `bookmarks` | `v1` | Public topics, verse coordinates, localized names and checksums | [Bookmarks](/api/bookmarks/) |
 
-There are nine versioned OpenAPI contracts behind these six service names. The generic tools expose the complete packaged contracts, while convenience tools simplify common tasks. The data is not flattened to a lowest common denominator: v3 tokens, spans, paragraphs and additional native fields remain available. Package releases and upstream API versions are independent.
+Nine versioned OpenAPI contracts cover these six services. Both MCP profiles preserve native fields such as v3 tokens, spans and paragraph markers where the source provides them. Package releases and upstream API versions are independent.
 
 ## Tools
 
-GetBible exposes the following 13 tools. Read the connection's discovered schemas before generating calls for exact parameter types, defaults and validation. Both Streamable HTTP and local stdio provide the same tool capabilities. [Tool implementation](https://github.com/getbible/mcp/blob/main/src/getbible_mcp/server.py).
+The server operator chooses a [profile](https://github.com/getbible/mcp/blob/main/docs/CLIENTS.md#choose-the-server-profile) at startup. The same profiles work over Streamable HTTP and stdio. Use `tools/list` to check the connected server’s tools, arguments and defaults. A hosted service may run an earlier release than the [current package](https://github.com/getbible/mcp/blob/main/site/v2/tool-catalog.json).
+
+| Profile | Tools | Choose it for |
+| --- | --- | --- |
+| `study` | 16 | Reading and comparing translations, word studies, commentary and public topics |
+| `full` (package default) | 23 | All study tools plus whole books and translations, hash checks and complete API contracts |
+
+### Study tools in both profiles
+
+| Tool | Purpose and inputs |
+| --- | --- |
+| `list_translations` | Discover translations and their language, publisher and distribution terms. The default `api_version` is `v3`. |
+| `list_books` | Discover numbers, localized names and hashes. Defaults to `translation: "kjv"` and `api_version: "v3"`. |
+| `list_chapters` | Discover chapter identifiers and hashes for a required `translation` and positive integer `book`. |
+| `query_verses` | Resolve `references` of 1–512 characters. Translation defaults to KJV; explicit versions prevent accidental mixing. |
+| `search_verses` | Search 1–500 characters of text with typed filters, pagination and version selection. |
+| `list_dictionaries` | Find dictionaries and lexicons by language, source and Strong’s prefix. |
+| `get_dictionary_metadata` | Check a `dictionary` module’s rights and coverage. |
+| `search_dictionary_entries` | Find entry identifiers in a freshly fetched dictionary index. Required `dictionary` and `query`; `match` is `exact`, `prefix` or `contains`; `limit` is 1–100, default 20; `offset` starts at 0. |
+| `get_dictionary_entry` | Read a definition and its links using `dictionary` and the exact `entry` ID. |
+| `list_commentaries` | Find available works and module IDs. |
+| `get_commentary_metadata` | Check a `commentary` module’s attribution, license and verse numbering. |
+| `get_commentary_books` | Find the books and chapters covered by a `commentary` module. |
+| `get_commentary_passage` | Select comments covering a verse or intersecting a verse range in one chapter. |
+| `list_topics` | Browse public topics or filter them with `query` and `locale`. |
+| `get_topic` | Read a page of references for a `topic_id`. |
+| `get_verse_topics` | Find public topics associated with a `book`, `chapter` and `verse`. |
+
+In `study`, `list_translations` accepts `query`, `limit` and `offset`. It returns ten editions per page by default. Use `next_offset` to continue. In `full`, the same tool accepts only `api_version` and returns the entire catalog.
+
+### Additional tools in the full profile
 
 | Tool | Purpose and inputs |
 | --- | --- |
 | `discover_apis` | List contracts, source URLs and resource URIs. Optional `service` and `api_version` narrow discovery. |
-| `describe_api_operation` | Require `service` and `api_version`; omit `operation_id` to list operations, or supply it for exact inputs and response schemas. |
-| `call_api_operation` | Require `service`, `api_version`, `operation_id`; send named path/query inputs in `parameters` and a documented search POST object in `body`. |
-| `list_translations` | Retrieve the selected version's catalog, including language and publisher metadata. `api_version` defaults to `v3`. |
-| `list_books` | Discover numbers, localized names and hashes. Defaults to `translation: "kjv"` and `api_version: "v3"`. |
-| `list_chapters` | Discover chapter identifiers and hashes for a required `translation` and positive integer `book`. |
-| `get_scripture` | Read a chapter, book or translation with before/after hash consistency checks. Provide `book` and `chapter` for a chapter; omit `chapter` for a book; omit both for a translation. |
-| `query_verses` | Resolve `references` of 1–512 characters. Translation defaults to KJV; explicit versions prevent accidental mixing. |
-| `search_verses` | Search 1–500 characters of text with typed filters, pagination and version selection. |
-| `search_dictionary_entries` | Find entry identifiers in a freshly fetched dictionary index. Required `dictionary` and `query`; `match` is `exact`, `prefix` or `contains`; `limit` is 1–100, default 20; `offset` starts at 0. |
+| `describe_api_operation` | Supply `service` and `api_version` to list operations. Add `operation_id` for the exact inputs and response schemas. |
+| `call_api_operation` | Supply `service`, `api_version` and `operation_id`. Send path and query inputs in `parameters` and the search POST object in `body`. |
+| `get_scripture` | Read a chapter, book or translation with a hash check before and after retrieval. Omit `chapter` for a book or both `book` and `chapter` for a translation. |
 | `get_hash` | Read a scope's Bible SHA-1. `kind` is `translation`, `book` or `chapter`; provide the coordinates required by that scope. |
 | `get_hash_manifest` | Read bulk hashes. `kind` is `all_translations`, `translation` or `book`; provide applicable translation/book inputs. |
 | `check_for_updates` | Compare 1–100 saved scope records. Each item carries its own `api_version`, coordinates and actual `current_hash`; the result describes required invalidation. |
@@ -99,7 +123,7 @@ All these tools are read-only and idempotent. Search POST submits a lookup; it d
 | `exclude` | Array of excluded terms; at most 32 items |
 | `proximity` | Integer 0–100; requires `words: "all"` |
 | `sort` | `canonical` (default), `relevance` |
-| `limit` | Integer 1–100, default 100 |
+| `limit` | Integer 1–100. The default is 5 for `study` and 100 for `full`. |
 | `offset` | Integer 0–10,000, default 0 |
 
 A search recognized as a Bible reference may follow reference lookup behavior instead of ordinary full-text filters. Inspect the native response and its pagination. Do not assume that an empty or truncated page represents the entire dataset.
@@ -122,6 +146,8 @@ These objects describe a tool and its arguments for an MCP client or Inspector. 
 ```
 
 ### Retrieve a chapter with its checksum
+
+Use the `full` profile for this call.
 
 ```json
 {
@@ -157,6 +183,8 @@ Preserve the native `query`, `results` and `matches` envelope. For full-text pag
 
 ### Inspect and call a complete API operation
 
+The `full` profile lets you inspect the contract before issuing a read-only POST.
+
 ```json
 {
   "tool": "describe_api_operation",
@@ -185,9 +213,9 @@ Operation identifiers are scoped to a service and version. Preserve the returned
 
 ## Dictionaries: discover, match, retrieve
 
-Start with `call_api_operation` using `service: "dictionaries"`, `api_version: "v1"`, `operation_id: "listDictionaries"`. Choose an actual returned `dictionaries[].id` by source, language and purpose. Read `getDictionaryMetadata` with that ID before presenting definitions; retain the module's attribution, license, distribution notes and provenance.
+Start with `list_dictionaries` and choose an ID from `data.dictionaries` by source and language. Call `get_dictionary_metadata` with that ID in `dictionary`. Keep the module’s attribution, license and distribution notes with any definitions you display.
 
-For a discovered `strongsgreek` module and an actual Strong's token `G3056`, these calls locate and retrieve the entry:
+If a word in your passage has the Strong’s token `G3056` and the catalog offers `strongsgreek`, use these calls to find and read its entry.
 
 ```json
 {
@@ -204,13 +232,8 @@ For a discovered `strongsgreek` module and an actual Strong's token `G3056`, the
 
 ```json
 {
-  "tool": "call_api_operation",
-  "arguments": {
-    "service": "dictionaries",
-    "api_version": "v1",
-    "operation_id": "getDictionaryEntry",
-    "parameters": {"dictionary": "strongsgreek", "entry": "G3056"}
-  }
+  "tool": "get_dictionary_entry",
+  "arguments": {"dictionary": "strongsgreek", "entry": "G3056"}
 }
 ```
 
@@ -224,9 +247,18 @@ Optional `see_also` and `backlinks` fields describe directed links within a modu
 
 ## Commentaries: check coverage first
 
-Use `listCommentaries`, choose a returned module ID, and read `getCommentaryMetadata`. Then call `getCommentaryBooks` to discover the actual book and chapter coverage. Do not assume every module covers all Bible books or continuous chapters.
+Call `list_commentaries`, choose a returned module ID and pass it as `commentary` to `get_commentary_metadata` and `get_commentary_books`. Check that the work covers your passage.
 
-If the discovered `mhc` module includes book 43, chapter 3:
+For example, if `mhc` covers John 3, this call selects entries that overlap verses 16–17, including any that begin earlier. Omit `end_verse` to look up verse 16 alone.
+
+```json
+{
+  "tool": "get_commentary_passage",
+  "arguments": {"commentary": "mhc", "book": 43, "chapter": 3, "verse": 16, "end_verse": 17}
+}
+```
+
+In `full`, you can also request the complete commentary chapter and filter it in your own application.
 
 ```json
 {
@@ -245,6 +277,19 @@ To select comments on verse 16, include every entry whose `verses` array contain
 A discovered chapter 0 is a book introduction. Verse 0 within a chapter is introductory content. Keep both as context without renumbering them. Cross-chapter comments may occur in each affected chapter; avoid repeating the same quotation while retaining the full coverage. Fetch Bible text separately with `query_verses` and cite the commentary module and the returned `source.url`.
 
 ## Public topics and bookmarks
+
+To find the public topics associated with John 3:16, use the following call in either profile.
+
+```json
+{
+  "tool": "get_verse_topics",
+  "arguments": {"book": 43, "chapter": 3, "verse": 16}
+}
+```
+
+Choose an ID from `data.topic_ids`, then pass it to `get_topic` as `topic_id` to read the related references. To start with a name, try `list_topics` with `query` set to `wedergeboorte` and `locale` set to `af` for Afrikaans.
+
+In `full`, you can also retrieve the topics catalog or the associations for an entire chapter through the generic API tool.
 
 ```json
 {
@@ -307,6 +352,8 @@ In a client using the conventional `mcpServers` configuration, a PATH-resolved e
 
 If a desktop host cannot resolve that command, use the absolute executable path returned by `command -v` or by `realpath .venv/bin/getbible-mcp` for a virtual environment. The host's working directory and PATH may differ from your terminal. Let it launch the installed command directly. Standard output is reserved for MCP messages; diagnostics belong on standard error.
 
+For a local study connection, use `["--transport", "stdio", "--profile", "study"]` as the argument list. Hosts can set `GETBIBLE_MCP_PROFILE` to `study` or `full`. An explicit `--profile` overrides that setting. A remote client uses the profile its server has selected.
+
 Local stdio still reads the configured upstream GetBible services. It does not download a full offline Bible automatically. Ordinary Python applications that want scripture without an MCP host can use the [Librarian](/project/librarian/) or call the REST APIs.
 
 ## Call the remote MCP from Python
@@ -355,6 +402,8 @@ An HTTP 200 response alone does not establish a successful tool lookup: check th
 
 ## Host or embed your own MCP server
 
+To manage an MCP domain alongside Query and Search, see the [GetBible API manager](/project/api/) and its [MCP deployment guide](https://github.com/getbible/api/blob/main/docs/MCP.md). For a study-only service inside a Python application, pass `profile="study"` to `create_app` or `create_runtime`.
+
 The package can expose Streamable HTTP locally:
 
 ```bash
@@ -400,6 +449,8 @@ Other controls include `GETBIBLE_MCP_BIND_HOST` (default `127.0.0.1`), `GETBIBLE
 
 ## Discovery resources and integration prompt
 
+Both profiles include the cache policy, usage policy and study workflows. The `full` profile adds the API guide, OpenAPI contracts and integration prompt.
+
 | MCP resource or prompt | Purpose |
 | --- | --- |
 | `getbible://docs/api` | Complete integration guidance |
@@ -412,6 +463,8 @@ Other controls include `GETBIBLE_MCP_BIND_HOST` (default `127.0.0.1`), `GETBIBLE
 For example, `getbible://openapi/search/v3` identifies the search v3 contract. These are MCP resource identifiers, read through the connected client rather than a normal web browser. The website's corresponding REST guides link to the upstream OpenAPI JSON documents as well.
 
 ## Freshness and content integrity
+
+Keeping saved Scripture in sync is a condition of free API use. See [how GetBible follows CrossWire’s SWORD modules](/crosswire/) for the reason and the update process.
 
 The MCP does not keep an upstream result cache and recommends using query and search responses directly. If your application caches an eligible response, its key must include service, version, operation and every effective input, including translation, filters and page offset.
 
@@ -436,7 +489,7 @@ npx @modelcontextprotocol/inspector@latest \
   .venv/bin/getbible-mcp --transport stdio
 ```
 
-Discover tools, call `discover_apis`, inspect an operation schema, query a known passage, and verify errors for invalid inputs. The repository includes a bounded, explicit endpoint probe for contributors:
+List the tools, query a known passage and verify errors for invalid inputs. In `full`, also call `discover_apis` and inspect an operation schema. Contributors can run the repository’s endpoint checks against the official full service.
 
 ```bash
 git clone https://github.com/getbible/mcp.git getbible-mcp
@@ -456,7 +509,7 @@ The optional upstream check performs representative read-only requests across al
 | --- | --- |
 | Connection fails at `/mcp` or `/v3` | The official URL is `https://mcp.getbible.net/`. Remove added path segments. |
 | Browser request hangs | Use an MCP client or Inspector; the endpoint is a protocol service and may stream. |
-| A documented tool is missing | Refresh the connection's tools and metadata, confirm the tool is enabled in your client, then start a new conversation. |
+| A documented tool is missing | Check the host’s profile and version with the operator. Refresh discovery with `tools/list` and confirm the tool is enabled in your client. |
 | HTTP 429 | Honor `Retry-After`, back off and reduce concurrency. See [access policy](/tokens/). |
 | HTTP 200 but no useful data | Inspect MCP `isError` and the structured error; transport success does not mean the upstream lookup succeeded. |
 | Invalid or unresolved reference | Correct the reference or translation. No fallback passage should be substituted. |
