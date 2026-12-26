@@ -46,7 +46,7 @@ For a local preview, export the environment variable in the shell running the bu
 | --- | --- |
 | API guides | `src/content/api/` |
 | Project guides | `src/content/project/` |
-| MCP, mission, tokens, donations | `src/content/*.md` |
+| MCP, mission, CrossWire, tokens, donations | `src/content/*.md` |
 | Home page and catalog | `src/pages/index.astro`, `src/data/catalog.mjs` |
 | OpenAPI source snapshots | `public/openapi/` |
 | Contract conversion | `scripts/openapi.mjs` |
@@ -72,6 +72,8 @@ Each HTML page advertises a `rel="alternate" type="text/markdown"` link. Direct 
 - `/index.md`
 - `/api/bible/v3.md`
 - `/project/librarian.md`
+- `/crosswire.md`
+- `/project/xtapp.md`
 - `/mcp.md`
 
 The page button opens `?format=markdown`, a browser view with a formatted-page link, raw Markdown link and copy button. This query parameter is a client-side convenience, not server content negotiation. Automated readers should use the direct `.md` URLs. GitHub Pages cannot implement arbitrary `Accept: text/markdown` negotiation or return different HTTP bodies based solely on a query string.
@@ -80,7 +82,9 @@ The page button opens `?format=markdown`, a browser view with a formatted-page l
 
 ## Documentation sources and migration
 
-Guides were reviewed against the public Get Bible repositories and nine live API contracts in September 2026. Project status is described individually; the developing Flutter app uses v2 today and does not yet claim its intended v3/study integrations. MCP documentation targets the package being rolled out.
+The December 2026 review covered the public Get Bible repositories and all nine live API contracts. The native Flutter reader uses Bible, Query and Search v3. The XTEINK app uses compact v2 Scripture. Both include study resources. The CrossWire guide explains the SWORD sources, monthly builds and downstream synchronisation requirements.
+
+When adding a project, add its guide under `src/content/project/`, register the card and category in `src/data/catalog.mjs`, and link the guide from `src/content/project.md` for Markdown readers. For a new top-level guide, ignore its generated `public/*.md` file in `.gitignore`.
 
 The older `getbible.life/docs`, `/loader` and `/joomla` pages could not be retrieved during the initial migration; their replacement guides were reconstructed and expanded from the current repository documentation and implementation. Configure redirects on the existing Joomla site when retiring those documentation routes:
 

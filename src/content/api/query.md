@@ -3,6 +3,8 @@ title: "Query API"
 description: "Resolve human-readable Scripture references into chapter-grouped verse JSON in API v2 or v3."
 ---
 
+# Query API
+
 Give the Query API a Scripture reference and it returns the selected verses. It accepts familiar names and abbreviations, verse lists, ranges and multiple references in one call. The response groups verses by translation, book and chapter so the same renderer can display a single verse or a selection spanning several books.
 
 ## Choose your data version
@@ -71,7 +73,7 @@ Query takes no query parameters and no JSON body. A URL such as `?reference=John
 
 The public service is metered without a token. Application/partner tokens provide exemption from public rate budgets and must be used on their issuing domain. [Request access by email](mailto:getBible@TrueChristian.church) or through the shared [support desk](https://git.vdm.dev/getBible/support).
 
-Respect the actual `Cache-Control` response and retain `ETag` for conditional requests. Include the API version, translation and reference in cache keys. If a v2 query result combines chapters, persistent caching needs the hashes of every participating chapter, as described in the [v2 cache contract](https://github.com/getbible/mcp/blob/main/site/v2/cache-policy.md).
+Respect the actual `Cache-Control` response and retain `ETag` for conditional requests. Include the API version, translation and reference in cache keys. Query responses carry no chapter checksum. For persistent Scripture downloads, use the [Bible files and their matching hashes](/crosswire/#keep-your-application-in-sync).
 
 ## Contracts and upstream documentation
 

@@ -63,7 +63,9 @@ Postman is optional. Every guide includes cURL examples, and the source contract
 
 Start with public access. Query, search and MCP can have domain-specific tokens for managed access and rate-limit allowances; tokens are not interchangeable between hosts. The static Bible and study data do not require a consumer API key in their published contracts. Read [access and tokens](/tokens/) for the request process and client guidance.
 
-Cache reusable content, honor service response headers, and back off when rate-limited. Read the full translation or study-work metadata when you need rights and attribution information. Check the service-specific guides before depending on cache lifetimes, response sizes or optional data.
+**Free access requires you to keep stored Scripture and study resources in sync.** Our [CrossWire commitment](/crosswire/) explains the monthly updates, what to do when a translation, book or chapter changes, and how to preserve each work’s attribution. Follow the [cache policy](/tokens/#content-rights-and-caching) and back off when rate-limited.
+
+For static Bible, dictionary, commentary and bookmark files, the server accepts one optional [URL change token](https://github.com/getbible/api/blob/main/docs/STATIC_ENDPOINTS.md#optional-url-change-token), such as `/v2/checksum.json?_=1791489600000`. Use 1–128 ASCII letters, digits, underscores or hyphens, with no other parameters or percent encoding. A new value gives the browser a different cache key. You still need to check the published hashes and respect HTTP freshness.
 
 ## Connect a library or AI client
 
@@ -71,6 +73,7 @@ Cache reusable content, honor service response headers, and back off when rate-l
 - [The JavaScript loader](/project/loader/) embeds Scripture in existing websites.
 - [Get Bible MCP](/mcp/) connects compatible AI clients to the APIs.
 - [API builders](/project/builders/) explain how the published datasets are generated.
+- [API server manager](/project/api/) covers self-hosting, staged releases and monitoring.
 
 ## Documentation and service addresses
 
