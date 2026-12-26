@@ -75,6 +75,12 @@ These settings are present in the component's configuration and reader menu meta
 
 Many reader-menu settings can inherit the component default. Set site-wide behavior in component options and override individual menu items only when the page needs a different presentation.
 
+### Let readers check a chapter
+
+Enable `show_hash_validation` and `show_api_link` together. The [reader footer](https://github.com/getbible/joomla-component/blob/6.x/site/tmpl/app/default_getbibleappfooter.php) then shows the chapter’s saved hash, a link to its published checksum and a link to the chapter in [Bible API v2](/api/bible/v2/). The question mark opens an explanation of how GetBible follows changes to [CrossWire’s SWORD modules](/crosswire/).
+
+For example, open John 3 in the King James Version. Compare the displayed hash with the [current chapter hash](https://api.getbible.net/v2/kjv/43/3.sha) and follow the API link to the [source chapter](https://api.getbible.net/v2/kjv/43/3.json). A difference is a reason to check the site’s translation refresh and any cached copies. The two settings control what readers see.
+
 ## VDM access tokens
 
 The component includes an optional password field named `gitea_token`, displayed as **VDM Access Token**. Its documented purpose is obtaining updates from VDM.

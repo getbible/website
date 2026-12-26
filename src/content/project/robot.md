@@ -1,30 +1,27 @@
 # Robot — Scripture inside Telegram
 
-GetBible Robot brings reading, reference lookup, full-text search, selections, bookmarks, and Scripture posting into Telegram. The Mini App reads public Bible data directly while Robot handles Telegram sessions and authoritative posting.
+Look up a reference, search a Bible or collect verses under one topic inside Telegram. Review and reorder verses in the Mini App before posting them to a chat.
 
 [Repository](https://github.com/getbible/robot) · [Support](https://git.vdm.dev/getBible/support) · [All projects](/project/)
 
-The current reader uses Bible API v2 and Query API v2. Full-text search runs through Librarian on the Robot server. A Telegram bot token is needed to run your own bot; it is separate from access to the public GetBible data APIs.
-
-GetBible Robot is a hardened Telegram interface for Scripture reading, search, history, bookmarking, selection, copying, and posting. The Mini App uses GetBible API V2 directly for public Scripture data. Temporary selections, durable device-local history, and the public Scripture cache stay in the browser; compact personal bookmarks and the last-read coordinate additionally synchronize through Telegram Mini App storage when the client supports it. Robot remains the authenticated Telegram control plane and the sole adapter for Librarian full-text search.
+Try `/bible John 3:16` for a direct lookup or open `/bible` to return to the reader. Use `/search grace` to find verses, then choose **Copy** to keep your selection or **Post** to share it. You need a Telegram bot token to run your own instance.
 
 ## Architecture at a glance
 
 | Responsibility | Implementation |
 |---|---|
-| Public chapters and indexes | Bible API v2, called by Mini App |
-| Reference resolution | Query API v2 |
+| Public chapters and indexes | [Bible API v2](/api/bible/v2/) |
+| Reference resolution and text for posting | [Query API v2](/api/query/v2/) |
+| Full-text search and pagination | [Search API v2](/api/search/v2/) |
+| Shared topics and references | [Bookmarks API v1](/api/bookmarks/v1/) |
 | Selection and copy | Browser memory |
 | Reading history | Scoped localStorage |
 | Public Scripture cache | IndexedDB |
 | Personal bookmarks and last read | Local storage with Telegram DeviceStorage/CloudStorage support |
 | Global-topic visibility | Scoped localStorage and DeviceStorage |
-| Sessions, preferences, Post, backup | Robot |
-| Full-text search | Robot → Librarian |
+| Sessions, preferences, Post, backup and contribution review | Robot |
 
-Only full-text search and search pagination use Librarian.
-
-A normal reader action does not pass through Robot. Selecting, unselecting, reordering, clearing, highlighting, counters, and copying are browser-owned and issue no Robot request. Final Post is the only selection synchronization boundary; Robot validates authoritative Scripture before Telegram delivery.
+The Mini App fetches public Scripture, search results and shared topics directly from the APIs. Selections, ordering and copying stay in the browser. When you press **Post**, Robot retrieves the selected verses from Query v2 and sends the confirmed text through Telegram. The bot can serve readers without keeping a Bible collection or building a search index on its host.
 
 See [Architecture](https://github.com/getbible/robot/blob/HEAD/docs/ARCHITECTURE.md), [Browser data](https://github.com/getbible/robot/blob/HEAD/docs/BROWSER_DATA.md), [Mini App](https://github.com/getbible/robot/blob/HEAD/docs/MINI_APP.md), and [Interactions](https://github.com/getbible/robot/blob/HEAD/docs/INTERACTIONS.md).
 
@@ -45,7 +42,7 @@ See [Architecture](https://github.com/getbible/robot/blob/HEAD/docs/ARCHITECTURE
 
 - An explicit `/bible <reference>` keeps the native fast path and posts immediately.
 - Bare `/bible` opens the Mini App reader at the saved translation/book/chapter/verse.
-- `/search <query>` opens Librarian-backed results in the Mini App.
+- `/search <query>` opens Search API results in the Mini App.
 - Bare `/search` opens the search form.
 - Intermediate browsing never floods the chat.
 
@@ -81,8 +78,11 @@ The Mini App has Home, Search, Bible, History, and Selected in one permanent bot
   while each topic retains its own add/remove controls. Global links carry a
   **G** marker and may also be hidden individually. Adding a topic or the
   complete catalog restores its hidden links without duplicating them. The
-  built-in catalogue contains the repository's reviewed topic-to-verse links.
-  Its scoped visibility, exclusions, and legacy numeric-topic mapping are
+  browser checks the Bookmarks API index daily, downloads `all.json` when
+  its checksum changes and verifies the file before saving it locally.
+  Explicit topic downloads check the network again. After a verified topic
+  has covered a personal assignment for a day, the reader merges the duplicate
+  and shows the number merged. Visibility choices and exclusions are
   mirrored through Telegram
   `DeviceStorage` when supported, so a Telegram Desktop WebView can restore
   them after its browser storage is discarded. They never enter CloudStorage,
@@ -91,24 +91,20 @@ The Mini App has Home, Search, Bible, History, and Selected in one permanent bot
   personal storage.
 - A plus-card after the topic list creates personal topics. Topic detail keeps
   editing in context: every topic color is user-editable, custom names support
-  inline confirm/cancel editing, and global names remain read-only server-owned
-  metadata. Removing a topic warns that its linked verse assignments will also
+  inline confirm/cancel editing, and global names come from the shared catalogue
+  in the reader’s language when available. Removing a topic warns that its linked verse assignments will also
   be removed; removing a global topic is user-local and **Add all** restores
   it. Approved contributors alone see the collapsible **Manage Contribution**
   panel immediately below Global topics.
-- **Sync now** drips the contribution to Robot in bounded idempotent batches
-  of at most 50 events over the same session-authenticated same-origin request
-  path search uses. Snapshot-derived events carry deterministic
-  content-derived IDs, so a redelivered event replays safely, and every
-  response returns the complete result set: receipt counts, the full
-  contributor status, and the live catalogue revision/checksum. The final
-  batch settles the panel in one round trip. Alongside the session bearer,
-  every batch body carries the short-lived `contribution_token` that only
-  approved contributors receive inside JSON payloads — never a custom
-  header — and the drip runs on its own contribution rate budget
-  (`CONTRIBUTION_RATE_CAPACITY`, `CONTRIBUTION_RATE_REFILL_PER_SECOND`)
-  separate from the public search limits. It requires no WebSocket,
-  additional port, or repeated raw Telegram `initData` header.
+- **Sync now** sends approved contributors’ submissions to Robot in batches of
+  up to 50 events. Each batch carries the contributor’s short-lived token.
+  Retrying a batch preserves existing receipts. Contribution rate limits use
+  `CONTRIBUTION_RATE_CAPACITY` and `CONTRIBUTION_RATE_REFILL_PER_SECOND`.
+- A maintainer reviews proposed topics and verses. Robot commits accepted
+  updates to the [bookmark builder](https://github.com/getbible/v1_bookmark_builder).
+  Once the builder republishes the Bookmarks API and Robot confirms the change,
+  the contributor receives a private notice and the pending **P** becomes
+  a shared **G**. See [contribution publication](https://github.com/getbible/robot/blob/HEAD/docs/CONTRIBUTION_PUBLICATION.md).
 - Personal bookmark aggregate version 3, topics, the clearable recently-used
   topic order, the active topic, and the compact last-read coordinate reconcile
   by timestamp across scoped
@@ -149,44 +145,23 @@ Robot protects actions with:
 
 The bot token remains server-side. It is never placed in HTML, JavaScript, URLs, browser storage, public API traffic, or logs.
 
-Public API transport:
-
-- uses only `https://api.getbible.net/v2/` and `https://query.getbible.net/v2/`;
-- omits credentials and cookies;
-- sends no Telegram data;
-- rejects redirects;
-- uses `no-referrer`;
-- enforces timeout, size, schema, and coordinate bounds.
+Public requests to the Bible, Query and Search v2 services and Bookmarks v1 omit cookies, credentials, Telegram data and referrers. The client rejects redirects and enforces timeouts, size limits, schema checks and coordinate bounds.
 
 ## Cache integrity
 
 The browser cache stores public, identity-free data only under a versioned namespace. It has bounded record count, bounded total bytes, bounded per-record bytes, least-recently-used eviction, and request coalescing.
 
-Every cached scope stores its published SHA-1 and is revalidated at least weekly. Parent hash changes invalidate descendants. Chapter replacement requires stable pre/post hashes, exact-byte SHA-1 verification, bounded schema validation, and atomic replacement. Failed validation never overwrites a valid record.
+The browser rechecks cached Scripture against published SHA-1 hashes at least weekly. A change to a translation or book invalidates the entries below it. Chapter replacement requires stable pre/post hashes, exact-byte SHA-1 verification, bounded schema validation, and atomic replacement. Failed validation never overwrites a valid record.
 
 ## Search isolation
 
-Search and pagination alone use Librarian. They have separate bounded execution, timeout, cache, and circuit behavior so expensive corpus work cannot consume every direct-reference permit.
+The Mini App sends one request per page to [Search v2](/api/search/v2/). The response supplies the total and translation hash. If the hash changes between pages, the reader restarts the search to keep results from the same revision. Search results and the reader share one verse selection.
 
-Search failure does not affect reader navigation. Main API or Query API failure does not invalidate Telegram authentication.
-
-Librarian derives the matching strategy from the query text, so the robot ships
-no per-language branch and no match-mode detector. Chinese, Japanese, Korean,
-Thai, Lao, Khmer, Myanmar and Tibetan queries reach the index under the default
-filters, unaccented Greek reaches accented text, and an unpointed Hebrew or
-Arabic stem reaches the word behind its attached particle. See
-[Search](https://github.com/getbible/robot/blob/HEAD/docs/SEARCH.md).
+When the Mini App is disabled, the bot’s native `/search` command calls the same public service. Separate request limits keep direct reference lookups available during a slow search. The Search API handles matching across languages, including continuous scripts and accented text. See [search behaviour](https://github.com/getbible/robot/blob/HEAD/docs/SEARCH.md).
 
 ## Runtime and deployment
 
-Supported runtime:
-
-- Python 3.10, 3.11, 3.12, 3.13, or 3.14;
-- Linux Docker/OCI for portable deployment;
-- Linux with `systemd` for host-native deployment;
-- a Telegram bot token;
-- outbound HTTPS to Telegram and GetBible API;
-- public HTTPS when the Mini App is enabled.
+Use Python 3.11 through 3.14 for a native installation on Linux with `systemd`, or run the Linux container with Docker. Configure a Telegram bot token and outbound HTTPS to Telegram and the Bible, Query, Search and Bookmarks APIs. The Mini App requires a public HTTPS address.
 
 The host deployment keeps health, webhook, and Mini App listeners separate and loopback/private behind Caddy. Docker contains no Caddy or systemd and leaves TLS/ingress to the platform.
 
@@ -252,13 +227,7 @@ Do not edit generated Caddy/systemd configuration directly.
 
 Human-maintained intent lives in `requirements.in` and `requirements-dev.in`. Production and CI install exact hashed locks from `requirements.txt` and `requirements-dev.txt`.
 
-Robot supports compatible Librarian 2.x releases beginning with 2.0.0:
-
-```text
-getbible>=2.0.0,<3
-```
-
-The reviewed runtime lock currently selects a specific released version. Production never resolves an unreviewed latest dependency during startup.
+The runtime uses `python-telegram-bot`, `requests`, `tornado` and `python-dotenv`, with compatibility pins for supported Python versions. Scripture lookups, search and topic discovery run through HTTPS requests.
 
 See [Dependency policy](https://github.com/getbible/robot/blob/HEAD/docs/DEPENDENCIES.md).
 
@@ -282,28 +251,16 @@ venv/bin/python -m unittest discover -s tests -v
 (cd miniapp && npm run test:browser)
 ```
 
-After reviewing updated global topic metadata or verse associations, regenerate
-the deterministic browser catalogue with
-`(cd miniapp && npm run generate:global-bookmarks)`. Accepted moderation exports
-use the documented importer in `data/global-bookmarks/README.md`.
+For bookmark changes, verify that the Mini App picks up the new published catalogue through the [Bookmarks API](/api/bookmarks/v1/). See [contributor enrolment and moderation](https://github.com/getbible/robot/blob/HEAD/docs/OPERATIONS.md#contributor-enrolment-and-moderation) for the maintainer workflow.
 
-The permanent release gate requires:
+The release checks cover the following areas.
 
-- Python 3.10, 3.11, 3.12, 3.13, and 3.14;
-- production container build and smoke test;
-- Ruff, strict mypy, and branch coverage;
-- browser unit and real Chromium tests;
-- public API routing and CSP parity;
-- cache hash/invalidation/bounds tests;
-- browser selection add/remove/reorder/clear and visual highlight tests;
-- scoped durable reading-history move-to-front/reopen/remove/clear and persistence tests;
-- bookmark topic/domain, Telegram storage reconciliation, bounded JSON, and
-  private-chat backup/restore tests;
-- session-authenticated batched contribution sync, idempotent event replay,
-  revocation, and rate-limit pacing tests;
-- no pre-Post Robot selection mutation;
-- authoritative idempotent Post tests;
-- Bandit, dependency audit, secret scan, systemd verification, and CodeQL.
+- Python 3.11 through 3.14, Ruff, strict mypy, branch coverage and a production container smoke test
+- Browser unit tests, real Chromium tests, direct API routing, content security policy and cache validation
+- Verse selection, ordering, history, Telegram storage, topic membership and private-chat backup and restore
+- Batched contribution sync, safe retries, revoked permissions and rate limits
+- Server verification of Scripture before posting and duplicate prevention on retry
+- Bandit, dependency audit, secret scanning, systemd verification and CodeQL
 
 See [Testing](https://github.com/getbible/robot/blob/HEAD/docs/TESTING.md) and [Release gate](https://github.com/getbible/robot/blob/HEAD/docs/RELEASE_GATE.md).
 
@@ -395,8 +352,8 @@ gh attestation verify \
 The release workflow accepts a stable release only when its `vX.Y.Z` tag
 matches the version in `pyproject.toml` and the exact commit already has green
 `robot/security-gate` and `robot/codeql-gate` statuses. A published `v2.1.0`
-release produces `2.1.0`, `2.1`, `2`, and `latest`. Successful CI on `master`
-publishes only `edge` and the immutable commit tag.
+release produces `2.1.0`, `2.1`, `2`, and `latest`. Ordinary CI on `master`
+publishes `edge` and the immutable commit tag.
 
 #### Maintainer release procedure
 
@@ -409,6 +366,8 @@ After merging the intended release commit:
 4. wait for **Publish container image** to complete;
 5. record the published manifest digest and verify the attestation;
 6. pull and smoke-test the exact version before moving production.
+
+Alternatively, add a new `releases/vX.Y.Z.md` file matching the version in `pyproject.toml` through a reviewed pull request. After merge the workflow waits for both checks, publishes and verifies the image, then creates the GitHub release at that commit. Keep the commit at the tip of `master` until publication finishes.
 
 Creating a tag without publishing a GitHub release does not publish stable
 container tags. This prevents an accidental tag push from changing `latest`.
@@ -517,7 +476,7 @@ The supervisor owns both SQLite paths and will not accept shared overrides:
 
 The second file contains contributor applications, Telegram profile metadata,
 immutable events, review decisions, notification state, private audit history,
-and live catalogue revisions. It is therefore more sensitive than recoverable
+the accepted-contribution ledger and the last observed public catalogue. It is therefore more sensitive than recoverable
 cache data. Keep the `robot-data` volume private, include it in encrypted
 backups when contributions are enabled, and never mount it into another bot
 instance. `CONTRIBUTION_CONTRIBUTOR_LIMIT` and `CONTRIBUTION_EVENT_LIMIT` pass
@@ -620,54 +579,20 @@ The shell runs as the image's unprivileged UID/GID 10001. The root filesystem
 remains read-only; only the instance data volume and bounded `/tmp` tmpfs are
 writable.
 
-The contribution submenu reviews applications, resolves topics, reviews verses
-with authoritative text, publishes a live instance revision, and writes a
-privacy-safe repository export. `status` and `export` also work
-non-interactively. Exports are mode `0600` below:
+The contribution submenu supports review, acceptance and publication to the [bookmark builder](https://github.com/getbible/v1_bookmark_builder). Inspect accepted changes and check the publication status of a `production` instance with the following commands.
 
-```text
-/data/<instance>/state/contribution-exports/reviewed-catalog-<UTC>.json
+```bash
+docker exec getbible-robot-production /app/setup.sh contributions production inspect
+docker exec getbible-robot-production /app/setup.sh contributions production status
 ```
 
-The image does not contain Node, Git, or a repository credential. Automated
-branch publication from a container export is not supported in this release;
-retain the JSON only for a separately reviewed manual repository import.
-
-Do not add a Git credential or publisher checkout to the application
-container. The guarded one-command repository publication workflow is
-available only for native deployments through the dedicated non-root publisher
-account described in
-[Operations](https://github.com/getbible/robot/blob/HEAD/docs/OPERATIONS.md#contributor-enrolment-and-moderation); it is not a
-runtime-container permission. Container-to-host publication needs a separate
-privilege-boundary and lease design and is deliberately outside this release.
+Maintainers can configure credentials using the interactive **tokens** action and publish approved revisions with **commit**. If credentials are missing, the accepted work stays queued. Keep the publication journal and contribution database together in private backups. See the [publication guide](https://github.com/getbible/robot/blob/HEAD/docs/CONTRIBUTION_PUBLICATION.md) for credential handling and recovery.
 
 ### User experience under load
 
-Resource controls do not change the Telegram command, search, selection,
-posting, or Mini App interface. The expensive search worker has an independent
-bounded executor. A slow search therefore does not consume the direct
-Scripture lookup workers or block ordinary Telegram update handling.
+Mini App searches go directly from the browser to the Search API. Telegram-native searches have a separate pool of four request workers. The supplied profile also allows sixteen concurrent Telegram updates and eight direct Scripture and catalogue workers.
 
-The supplied production defaults use:
-
-- sixteen concurrent Telegram updates;
-- eight direct Scripture/catalog workers;
-- four CPU-bound search workers;
-- bounded interactive and Mini App sessions;
-- up to eight resident shared search corpora and one translation cache;
-- a 1792 MiB per-bot RSS guard inside a 2 GiB container limit.
-
-When capacity is temporarily exhausted, the application returns a controlled
-retry message while liveness remains responsive. Three consecutive liveness
-failures restart the bot child. Repeated failures open the restart circuit so
-the container cannot consume the host in an endless restart/prewarm loop.
-
-The search result, verse selection, single-verse/range behavior, saved default
-translation, CJK handling, and explicit final posting flow are unchanged.
-Lightweight authenticated Mini App navigation consumes only the configured
-fractional `MINI_APP_NAVIGATION_RATE_COST`; session exchange, search, Scripture
-fetches, and posting retain full request cost. Normal browsing therefore does
-not exhaust the same budget intended to stop expensive request floods.
+Authenticated Mini App navigation uses the fractional `MINI_APP_NAVIGATION_RATE_COST`. Session exchange, posting and bookmark backup retain the full request cost. If capacity is temporarily exhausted, users receive a retry message. Three consecutive liveness failures restart the bot process, and repeated failures trigger a pause to prevent endless restarts.
 
 ### Identity, client address, and abuse controls
 
@@ -707,25 +632,7 @@ flood cannot create a second outbound-message flood.
 
 ### Resource profile for an 8 GiB host
 
-The measurements below were taken against Librarian 1.x and are retained only as
-a floor. They are not a baseline to hold Librarian 2 against: 1.x returned
-nothing at all for continuous scripts under default criteria, so part of what it
-was not spending was the cost of search that worked. A resident 2.x index is the
-price of correct results, and it is paid once per translation and policy rather
-than per search — see [Search](https://github.com/getbible/robot/blob/HEAD/docs/SEARCH.md).
-
-Budget for that resident set rather than trying to shrink it. Lowering
-`SEARCH_SHARED_CORPUS_LIMIT` does not save steady-state memory so much as force
-the same corpora to be parsed and analysed again on the next search, which
-trades a bounded, one-off cost for an unbounded, repeated one.
-
-Current KJV measurements are approximately:
-
-| State | Robot RSS |
-|---|---:|
-| Mini App listener initialized | 72 MiB |
-| Default KJV search index warmed | 111 MiB |
-| All four KJV search modes exercised | 148 MiB |
+Search runs on the public service. The bot holds the Python runtime, bounded session data and interaction state in memory. Measure the running container under expected traffic before reducing the limits. See [Search](https://github.com/getbible/robot/blob/HEAD/docs/SEARCH.md).
 
 The default one-bot profile has a 2 GiB hard memory ceiling, a 1536 MiB
 reservation, two CPUs, and a 256-task ceiling. It targets an 8 GiB, i3-class
@@ -735,10 +642,6 @@ additional workloads. The child
 supervisor restarts the bot before it can cross 1792 MiB RSS, while Docker
 remains the final aggregate limit. These values are environment-driven
 ceilings, not a promise that every workload will consume them.
-
-Translations vary in size. The largest corpus observed in July 2026 was about
-31 MB before Python parsing and indexing. Load-test non-default translations
-before lowering the guard or increasing search concurrency.
 
 ### Multi-bot mode
 
@@ -787,7 +690,7 @@ one-bot-per-workload cluster example. It includes:
 
 - one replica per Telegram bot token;
 - a mounted token Secret;
-- persistent bounded cache, preference, and private contribution state;
+- persistent preferences and private contribution state
 - startup, liveness, and readiness probes;
 - CPU, memory, and ephemeral-storage controls;
 - a Service exposing the Mini App and optional Telegram webhook backends.

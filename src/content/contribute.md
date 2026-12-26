@@ -7,7 +7,7 @@ Get Bible grows through developers, testers, translators, churches and people wh
 | Contribution | A useful first step |
 | --- | --- |
 | Build an integration | Fetch a passage with the [Bible API](/api/bible/) and connect it to an application you use |
-| Test the next app | Follow the [Get Bible app guide](/project/app/), run a development build and report reproducible issues |
+| Test a reader | Try the [native app](/project/app/) or [XTEINK reader](/project/xtapp/) on a device you use |
 | Improve documentation | Use the Source link on any documentation page and propose a clear example, correction or explanation |
 | Develop a tool | Choose a [project](/project/), read its contribution and build instructions, and discuss your proposed change |
 | Improve study data | Explore the [builders](/project/builders/) and their input formats, provenance and verification rules |
@@ -27,10 +27,12 @@ Never include a bearer token, password, personal bookmark backup or private user
 
 ## Test the Get Bible app
 
-The app is still under development and uses API v2 today. Test installation, navigation, reading, search, offline behavior where supported, accessibility and the platforms you can run. The move to v3 and the integration of dictionaries and commentaries are intended next steps. See the [app guide](/project/app/) for its actual current capabilities and development setup.
+In the [native app](/project/app/), download a translation and a commentary. Disconnect, search for a phrase, open a result and add a note. Reconnect and check that your place and note survive an update. Include the edition, app version and operating system when reporting a problem.
+
+On [XTEINK](/project/xtapp/), try the same passage with the physical buttons or touch controls your model provides. Test a saved chapter offline, then scan its QR code on a phone and compare the passage.
 
 ## Keep Scripture accessible
 
-When you build with the APIs, preserve translation identity, text direction and relevant content metadata. Make interfaces work with keyboards, screen readers and small screens. Cache responsibly, respect rate-limit responses, and check the licensing and attribution of each work you distribute.
+When you build with the APIs, preserve translation identity, text direction and relevant content metadata. Make interfaces work with keyboards, screen readers and small screens. Keep stored text [in sync with the CrossWire modules](/crosswire/), respect rate limits and check the licensing and attribution of each work you distribute.
 
 Get Bible is a project of [trueChristian.church](https://trueChristian.church). For collaboration and other enquiries, email [getBible@TrueChristian.church](mailto:getBible@TrueChristian.church).

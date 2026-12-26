@@ -1,60 +1,45 @@
 # getBible.Life — browser Bible reader
 
-Read the Bible in a browser, create notes and markings, search translations locally, and export passages as Markdown. The live reader is [app.getbible.life](https://app.getbible.life/).
+Read and study Scripture at [app.getbible.life](https://app.getbible.life/). Save a Bible for offline reading, write a note, or share a chapter as Markdown with its translation notice.
 
 [Repository](https://github.com/getbible/app.getbible.life) · [Support](https://git.vdm.dev/getBible/support) · [All projects](/project/)
 
-This React and TypeScript application currently consumes GetBible API v2. It is the behavior and data-contract reference for the native [GetBible App](/project/app/) under development. Its deployment workflow belongs to its own repository; the documentation website is a separate GitHub Pages project.
-
-A production-ready, browser-native Bible reader built with React 19, Next.js/Vinext, TypeScript, and the public [GetBible API v2](https://api.getbible.net/v2/translations.json).
+The React and TypeScript reader uses [Bible v3](/api/bible/v3/) and the public search, reference and study APIs. It also provides the reference for the [native Flutter reader](/project/app/) and runs in the [desktop shell](/project/desktop/).
 
 ## Features
 
-- Every translation, language, book, chapter, and verse is discovered from the API; no Bible structure is hard-coded.
-- Shareable URLs and browser back/forward navigation.
-- Canonical passage paths such as `/KJV/Ephesians/5`, including direct-link reloads and automatic conversion of restored/query-based passages to friendly URLs.
-- Previous/next paging across book boundaries, `Alt` + arrow keyboard navigation, and mobile swipe navigation.
-- Deliberate continuous reading: a second mouse-wheel or vertical touch-drag gesture at a boundary opens the adjacent chapter, preventing accidental paging.
-- Minimal full-page reading with a compact header and collapsible passage navigation.
-- Selectable light and dark reading palettes, including pure black, warm brown, charcoal, and midnight themes, plus adjustable scripture size, RTL support, and accessible controls.
-- Persistent markings: click a verse number to mark a whole verse, or select a word or phrase to mark only that text.
-- Custom marking colors and category names, with marking groups listed first and the selected group's color retained as the next marking default.
-- Portable JSON backup and merge-import for markings, with duplicate prevention and safe bulk deletion.
-- Long-term verse notes with Bible-order navigation; backups include notes, markings, and custom color groups.
-- Verse notes and whole-verse markings follow the canonical book/chapter/verse across translations; selected word and phrase markings remain translation-specific.
-- The visible reading position is remembered down to the verse and restored on the next visit.
-- First-time readers open the daily Scripture in King James Version; clicking `getBible.Life` returns to that day’s cached verse in KJV.
-- Full-screen-width reading by default, optional page width, nine selectable reading fonts, edge-to-edge mobile reading, and touch-sized controls.
-- A glasses button opens the current chapter as Markdown with an H1 chapter heading, valid ordered-list verses, Copy and Download `.md` actions, and the translation’s full name plus copyright/license notice in the footer.
-- A muted desktop-only end-of-chapter footer links the current passage to `getbible.life` and displays the dynamically current Vast Development Method copyright year.
-- The browser favicon is the replaceable 96×96 `public/favicon.png` asset.
-- Translation-wide local search with all-word, any-word, phrase, partial/exact word, case, testament, and book filters. The whole translation is downloaded once, cached against its upstream hash, and searched with Unicode-aware segmentation.
-- Search results lock the underlying reader scroll and highlight every matching word using the active appearance palette.
-- Opening a search result centers its verse and temporarily emphasizes the verse and matched words for seven seconds.
-- Search is non-blocking and incremental: each edit restarts an ordered scan, the first 20 matches appear immediately, and further groups load as the result list is scrolled.
-- Appearance can follow the operating system automatically or be switched manually; the selected light and dark palettes are preserved independently.
-- Browser Cache Storage for fast repeat visits and offline fallback.
-- Every opened chapter is checked against its `.sha` endpoint. Changed chapters are replaced immediately.
-- Translation, book, and chapter indexes refresh weekly. Changed upstream hashes invalidate only the affected cache branch.
-- The current translation license is displayed with the text.
-- Clickable translation credits with complete API metadata, licensing, source details, and version history.
-- Persistent reader layout switch between one verse per line and a continuous paragraph.
-- Sixty searchable starter marking groups with a compact large-list color picker and editable deployment colors.
-- Language-aware translation sorting with a CLDR-backed fallback when an API language name is absent.
-- Maintenance and CrossWire synchronization information available from the site footer.
-- The complete reader interface follows the selected Bible translation's language. Locale packs cover all 69 language identifiers currently exposed by the GetBible API, switch document direction for RTL languages, and preserve project names, scripture, API book names, and user-created study labels verbatim.
+On your first visit, the reader opens the daily Scripture in the King James Version. Select **getBible.Life** to return to that reading at any time.
+
+- Follow a passage link such as [Ephesians 5](https://app.getbible.life/KJV/Ephesians/5), move between chapters with a swipe or `Alt` + arrow keys, and return to your last visible verse on your next visit.
+- Choose a reading font, text size, width, light or dark palette and paragraph or verse layout. Translation details include the source, version history and licence. The interface follows the translation language and supports right-to-left reading.
+- Turn on the headings and paragraph breaks supplied by an edition. Where available, source annotations mark supplied words, quotations, explanatory notes and references.
+- Select the glasses button to copy or download a chapter as Markdown. The file includes the translation name and copyright or licence notice.
+
+### Search and study
+
+Search for all words, any word or an exact phrase. Narrow the results by book, testament, case, accents, exclusions or word proximity. Choose Bible order, reverse order or relevance. Results arrive in pages. Select a hit to open the verse and see the matching words highlighted.
+
+Select a word to open dictionaries that contain a matching definition. Follow related entries and Strong’s identifiers where supplied. Open a commentary at a verse or chapter and select a linked citation to preview the passage without leaving your place.
+
+### Notes and markings
+
+Select a verse number to mark the whole verse or highlight just a word or phrase. Whole-verse markings and notes follow the reference when you switch translations. A phrase retains its original wording and edition. Export notes, markings and colours as JSON. Import a backup to merge saved work without duplicating existing entries.
 
 ## API architecture
 
-| Resource | Endpoint |
+| Resource | Endpoint example or pattern |
 | --- | --- |
-| Translations | `/v2/translations.json` |
-| Translation books | `/v2/{translation}/books.json` |
-| Book chapters | `/v2/{translation}/{book}/chapters.json` |
-| Chapter | `/v2/{translation}/{book}/{chapter}.json` |
-| Chapter hash | `/v2/{translation}/{book}/{chapter}.sha` |
+| [Bible v3](/api/bible/v3/) | `https://api.getbible.net/v3/translations.json` |
+| Translation books and chapters | `/v3/{translation}/books.json` and `/v3/{translation}/{book}/chapters.json` |
+| Chapter and hash | `/v3/{translation}/{book}/{chapter}.json` and its `.sha` companion |
+| Full translation and hash | `/v3/{translation}.json` and its `.sha` companion |
+| [Search v3](/api/search/v3/) | `https://search.getbible.net/v3/kjv?q=grace&limit=25&offset=0` |
+| [Query v3](/api/query/v3/) | `https://query.getbible.net/v3/kjv/John%203%3A16` |
+| [Dictionaries v1](/api/dictionaries/v1/) | `https://dictionaries.getbible.net/v1/dictionaries.json` |
+| [Commentaries v1](/api/commentaries/v1/) | `https://commentaries.getbible.net/v1/commentaries.json` |
+| [Bookmarks v1](/api/bookmarks/v1/) | `https://bookmarks.getbible.net/v1/topics.json` |
 
-The API's index resources contain child hashes. GetBible does not currently expose `.sha` files for `translations.json`, `books.json`, or `chapters.json`, so those indexes are refreshed weekly and their embedded hashes are compared. Individual chapters do expose `.sha` files and are verified whenever opened.
+The reader keeps the published verse text intact. Its word links and display styles use the separate annotations in v3 so saved text selections stay attached to the original words.
 
 ## Requirements
 
@@ -93,11 +78,19 @@ The deployment script runs all tests, requires Wrangler authentication, and depl
 
 ## Cache behavior
 
-The application stores JSON responses in the browser Cache Storage API. Timestamps, SHA metadata, marking colors, saved markings, verse notes, daily Scripture, whole-translation search data, and the last visible verse are stored in durable browser storage, so annotations remain private to the current browser and device. The app requests persistent-storage protection when the browser supports it. If the API is temporarily unavailable, a previously cached chapter remains readable and is marked as saved rather than verified. **Clear all local data** requires confirmation and removes every locally stored reader item, including search indexes.
+Open **Reader options → Downloads & storage** to save the current Bible, individual dictionaries and commentaries, or whole study collections. After the first successful online installation, the browser can also reopen the reader itself offline. Previously opened reference previews can be reused. Live search needs a connection.
+
+The reader checks individual chapters against their published hashes and verifies complete downloads before replacing saved copies. When you read online after 30 days, the reader refreshes saved resources in the background. A failed refresh leaves the previous copy available. See [how getBible keeps Scripture in sync with CrossWire](/crosswire/).
+
+The browser stores downloaded material separately from notes, markings and preferences. Export a backup before clearing browser storage or choosing **Clear all local data**. These actions can erase private work as well as downloaded texts.
+
+## Bookmark topics
+
+Open **Study** to browse translated shared topics alongside personal bookmarks. Download one topic or the whole collection. A **G** identifies shared entries so you can remove them while keeping your personal markings. The verse text beneath each reference comes from [Query v3](/api/query/v3/). Select the text or reference to open the verse.
 
 ## Deployment marking groups
 
-Edit `config/reader.ts` to choose the initial marking names and colors for a deployment. Browser-customized color lists are preserved across deployments; the configured list is used for new installations or after local site data is cleared. The Markings drawer provides bounded scrolling and search when the configured list grows.
+The [Bookmarks API](/api/bookmarks/v1/) supplies the default public topics. Existing readers can merge matching names and aliases with their own groups. Users can edit topic names and colours, and backups retain the origin of shared entries. See the [topic import logic](https://github.com/getbible/app.getbible.life/blob/HEAD/lib/shared-bookmarks.ts) for how data is matched.
 
 ## Interface localization
 

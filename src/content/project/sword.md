@@ -4,13 +4,9 @@ Stream installed CrossWire SWORD modules directly into PHP through `GetBible\Swo
 
 [Repository](https://github.com/getbible/sword) · [Support](https://git.vdm.dev/getBible/support) · [All projects](/project/)
 
-This is the native extension layer. Choose [Scripture](/project/scripture/) when an application needs lazy Translation, Book, Chapter, and Verse objects. Module data remains external. Native ABI v1 lists and extracts already-installed modules; it does not download modules or provide direct verse queries.
+The `getbible/sword` extension runs [getBibleSword](/project/getbiblesword/) in the PHP process. It lists and exports installed modules without starting a subprocess. You can read a Bible, commentary or dictionary through the same stream interface. The application supplies the [SWORD modules](/crosswire/) separately.
 
-`getbible/sword` is the native PHP extension for
-[getBibleSword](https://github.com/getbible/getbiblesword). It exposes the
-released getBibleSword `0.3.0` C ABI to PHP without starting a subprocess and
-without requiring a system installation of `libsword`, `diatheke`, or the
-`getbiblesword` executable.
+**Building with [Scripture](/project/scripture/)?** That library provides lazy Translation, Book, Chapter and Verse objects. Scripture 2.0 requires the 0.1.x extension. Follow its [installation guide](https://github.com/getbible/scripture/blob/main/docs/installation.md) for the matching version.
 
 The package is designed for installation through the official
 [PHP Installer for Extensions (PIE)](https://github.com/php/pie):
@@ -23,11 +19,11 @@ Check the [published releases](https://github.com/getbible/sword/releases) and [
 
 ## Runtime model
 
-The extension embeds:
+The [0.2.0 extension](https://github.com/getbible/sword/blob/main/CHANGELOG.md) embeds the following dependencies and interfaces.
 
-- getBibleSword `0.3.0`;
-- getBibleSword C ABI version `1`;
-- CrossWire SWORD `1.9.0`; and
+- getBibleSword `0.4.0`
+- getBibleSword C ABI version `1`
+- CrossWire SWORD `1.9.0`
 - the `getbiblesword.ndjson/v1` output contract.
 
 The resulting `getbiblesword.so` PHP module does not dynamically depend on
@@ -62,7 +58,7 @@ fclose($output);
 ```
 
 Both methods write the exact NDJSON bytes emitted by the standalone
-getBibleSword `0.3.0` CLI. They return the accepted byte count and throw
+getBibleSword `0.4.0` CLI. They return the accepted byte count and throw
 `GetBible\Sword\Exception` when the C ABI reports an extraction, write,
 cancellation, argument, or internal error. The exception code is the underlying
 `gbs_status` value.
@@ -71,12 +67,18 @@ Metadata is available without constructing an engine:
 
 ```php
 Engine::abiVersion();         // 1
-Engine::productVersion();     // "0.3.0"
+Engine::productVersion();     // "0.4.0"
 Engine::contractIdentifier(); // "getbiblesword.ndjson/v1"
 ```
 
 See [docs/php-api.md](https://github.com/getbible/sword/blob/HEAD/docs/php-api.md) for the complete interface and error
 contract.
+
+### Dictionary and commentary entries
+
+Use `streamModules()` to discover installed modules. Inspect `classification`, `sword_type` and the driver before choosing a module for `streamModule()`. A dictionary can contain several entries with the same key. Preserve their order and any coverage information, including commentary ranges.
+
+The embedded engine now associates headings, footnotes and lexical attributes with the correct entry. For text processing, use `normalized_raw` for markup or `normalized_stripped` for plain text. Both projections are optional and already encoded in UTF-8. Keep the original bytes and warnings when either projection is missing or null.
 
 ## Module-path resolution
 
@@ -114,10 +116,19 @@ and the development packages used by SWORD. On Debian or Ubuntu:
 sudo apt-get install \
     autoconf automake binutils build-essential cmake curl git \
     libbz2-dev libcurl4-openssl-dev libicu-dev liblzma-dev \
-    libtool pkg-config zlib1g-dev
+    libtool pkg-config python3 zlib1g-dev
 ```
 
-PIE can detect many missing build tools, but not every native SWORD dependency.
+Verify that `pkg-config --modversion icu-uc` reports an installed ICU version. The native decoder uses ICU for strict text conversion. Keep the linked runtime libraries installed on the host.
+
+## Upgrading an existing installation
+
+1. Check the extension constraints of any libraries in your application. Install the compatible extension for each PHP runtime that serves it.
+2. Restart PHP-FPM and other long-running workers. For extension 0.2.0, check that `Engine::productVersion()` reports `0.4.0` in the serving runtime.
+3. Regenerate persisted exports, snapshots and derived caches on the server. Existing exports retain the previous engine’s data until you rebuild them.
+4. Validate the complete replacement stream, including the footer and digest, before switching readers to the new snapshot.
+
+See the [upgrade notes](https://github.com/getbible/sword#upgrading-an-existing-installation) for deployment details.
 
 ## Source layout
 
@@ -146,7 +157,7 @@ Release source packages vendor, rather than dynamically select:
 
 | Dependency | Pin | Verification |
 |---|---|---|
-| getBibleSword | `v0.3.0` / `c52003438dc7e3d5bab0d6680372b1de8a0077ce` | Exact Git commit |
+| getBibleSword | `v0.4.0` / `f5115c5a3a3162471af3f7341b0a4265bdfecae0` | Exact Git commit |
 | CrossWire SWORD | `1.9.0` | SHA-256 `42409cf3de2faf1108523e2c5ac0745d21f9ed2a5c78ed878ee9dcc303426b8a` |
 
 Official builds never fall back to an ambient `libsword`.
@@ -161,15 +172,7 @@ cd sword
 ./scripts/build-extension.sh
 ```
 
-The script:
-
-1. verifies and vendors the two pinned sources;
-2. builds SWORD as a PIC static library;
-3. builds the PHP extension with `phpize`;
-4. runs PHPT tests;
-5. creates a real SWORD module fixture;
-6. compares CLI and PHP output byte-for-byte; and
-7. verifies that the extension has no SWORD shared-library dependency.
+The script verifies the pinned sources, builds SWORD as a position-independent static library, builds the extension with `phpize` and runs the PHPT tests. It creates Bible, commentary and dictionary fixtures that exercise repeated keys and valid and malformed non-ASCII text. It validates each stream, compares CLI and PHP output byte for byte and checks that the extension has no SWORD shared-library dependency.
 
 To build the current branch through PIE before a release:
 
@@ -180,31 +183,15 @@ pie build 'getbible/sword:dev-main'
 
 ## Golden release evidence
 
-Every pull request builds the extension and validates its deterministic local
-Public Domain SWORD fixture. The separate scheduled golden-baseline workflow
-and every release additionally download the public CrossWire KJV module as
-live test input, build the extension, stream that module through
-`GetBible\Sword\Engine`, and select the first and last chapters of canonical
-book 66 from getBibleSword's NDJSON output. The live gate requires all 20
-verses of Revelation 1 and all 21 verses of Revelation 22. CrossWire's archive
-is not the expected result or test oracle.
+Every pull request builds the extension and tests local SWORD fixtures. The PHP 8.4 NTS job, scheduled baseline workflow and release workflow rebuild a local KJV module from approved raw entry bytes. This keeps the test repeatable even while CrossWire updates its catalogue.
 
-The workflow compares both chapters' newly generated entry records and readable
-text byte-for-byte with the maintainer-approved historical output committed
-under `tests/baselines/kjv-revelation-1/` and
-`tests/baselines/kjv-revelation-22/`. It fails before publication on any output
-change, prints every verse, and publishes:
+The workflows check all 20 verses of Revelation 1 and all 21 verses of Revelation 22. They compare readable text byte for byte and exclude only the full-stream position fields `sequence` and `ordinal` from the entry comparison. The approved records are in `tests/baselines/kjv-revelation-1/` and `tests/baselines/kjv-revelation-22/`.
 
-- two exact selected NDJSON entry-record files;
-- two human-readable chapter-text files; and
-- two manifests containing engine, ABI, contract, source, and artifact hashes.
-
-PR artifacts remain downloadable even when the comparison fails, making an
-unexpected result inspectable without weakening the golden baselines.
+Reviewers can inspect the NDJSON records, readable chapters and manifests even after a failed comparison. The PHP 8.4 NTS job also requires five byte-identical extractions and retains the reproducibility report.
 
 The separate **Golden Baseline** workflow runs after each `main` update, daily,
 and on demand. If its strict comparison fails, **Golden Baseline Recovery**
-performs five independent live downloads and extension extractions. It proceeds
+performs five independent local fixture builds and extension extractions. It proceeds
 only when all six generated files match byte-for-byte across all five runs. A
 stable changed result is proposed on an `automation/kjv-golden-*` branch in a
 normal pull request. It is never written directly to `main`; a maintainer must
