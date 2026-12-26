@@ -20,6 +20,8 @@ Explore the libraries, applications, integrations and builders that bring Get Bi
 | Host and monitor the services | [API server manager](/project/api/) |
 | Connect an AI application | [MCP documentation](/mcp/) |
 
+<div id="the-next-get-bible-app"></div>
+
 ## Choose a reader
 
 The [native app](/project/app/) uses Bible v3 for reading and word study, with downloadable Bibles, dictionaries and commentaries. The [XTEINK app](/project/xtapp/) uses compact v2 chapters for e-ink displays. [Find it in the XTEINK app store](https://inkapp.xteink.com/2022-getbible).
