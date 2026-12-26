@@ -26,7 +26,7 @@ curl --fail --silent --show-error \
 | Upstream v1 documentation | [Version 1 documentation](https://bookmarks.getbible.net/v1/) |
 | OpenAPI specification | [OpenAPI JSON](https://bookmarks.getbible.net/v1/openapi.json) |
 | Catalog and builder source | [getbible/v1_bookmark_builder](https://github.com/getbible/v1_bookmark_builder) |
-| Generated data | [getbible/bookmarks](https://github.com/getbible/bookmarks) |
+| Published checksums | [checksums.json](https://bookmarks.getbible.net/v1/checksums.json) |
 | Public support | [GetBible support](https://git.vdm.dev/getBible/support) |
 
 ## Designed for readers and applications

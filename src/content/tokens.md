@@ -43,6 +43,8 @@ For efficient integrations, prefer individual chapters and study entries over re
 
 ## Content rights and caching
 
+Free API access comes with a responsibility to [keep stored copies in sync with the CrossWire modules](/crosswire/). This applies with or without a token.
+
 Use each API version's translation catalog to read rich metadata and copyright information. Compact chapter, query or search results do not repeat every field, but the content's terms still apply. Dictionary and commentary modules have their own attribution, provenance and distribution terms. Public bookmarks supply topic/reference data with a separate license.
 
 If you cache eligible content, preserve source freshness, obey shorter HTTP lifetimes and `no-store`, and refresh within the absolute 30-day retention ceiling. Retain exact checksums where published and invalidate changed data at the appropriate scope. An unchanged hash does not extend an expired response indefinitely. [Full cache policy](https://github.com/getbible/mcp/blob/main/site/v2/cache-policy.md).

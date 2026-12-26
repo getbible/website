@@ -4,6 +4,8 @@ Bring definitions, lexicons, and linked study resources into a Bible application
 
 The API uses stable document addresses. Strong's lexicons connect directly to the tokens in GetBible scripture data: Greek `G3056` resolves to the Greek entry, and Hebrew `H0430` resolves to the Hebrew entry. General dictionaries expose their own path-safe entry identifiers through an index.
 
+Learn how [CrossWire and the SWORD Project](/crosswire/) supply these resources and how to keep downloaded works in sync.
+
 ## Start here
 
 ```bash
@@ -21,7 +23,7 @@ Choose a dictionary from the response, check its metadata for language, provenan
 | Upstream v1 documentation | [Version 1 documentation](https://dictionaries.getbible.net/v1/) |
 | OpenAPI specification | [OpenAPI JSON](https://dictionaries.getbible.net/v1/openapi.json) |
 | Builder source | [getbible/v1_study_builder](https://github.com/getbible/v1_study_builder) |
-| Generated data | [getbible/dictionaries](https://github.com/getbible/dictionaries) |
+| Published checksums | [hashes.json](https://dictionaries.getbible.net/v1/hashes.json) |
 | Public support | [GetBible support](https://git.vdm.dev/getBible/support) |
 
 ## What you can build

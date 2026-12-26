@@ -3,6 +3,8 @@ title: "Search API"
 description: "Search Scripture across writing systems with words, phrases, exclusions, scope filters and ranked results."
 ---
 
+# Search API
+
 The Search API finds verses containing words or phrases and returns both an ordered match list and chapter-grouped Scripture. It applies matching rules derived from the writing system of the text, so applications can send an ordinary search string without implementing their own language detector.
 
 ## Choose a data version
@@ -47,7 +49,7 @@ Use GET for shareable, cacheable searches and POST when a structured body is mor
 | `results` | Scripture grouped by `{translation}_{book}_{chapter}` |
 | `matches` | Ordered verse identities; full-text matches also include score, occurrences and matched terms |
 
-Check `query.kind`. A string that resolves as a Scripture reference returns `kind: "reference"`; it does not apply full-text filtering or pagination. Full-text results use `kind: "search"`. For relevance sorting, `matches` is the authoritative order; do not use the property order of chapter objects as the ranking.
+Check `query.kind`. A bare book name such as `John` is a full-text search (`search`). An explicit reference such as `John 3:16` returns the passage (`reference`) without full-text filters or pagination. Use [Query](/api/query/) for a book lookup. For relevance sorting, follow the order in `matches`.
 
 ## Matching across scripts
 

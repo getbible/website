@@ -3,6 +3,8 @@ title: "Bible API"
 description: "Download complete translations, books and chapters as versioned static JSON, with indexes and change checksums."
 ---
 
+# Bible API
+
 The Bible API is the foundation of GetBible. It publishes Scripture as a predictable tree of JSON files, so a reader, mobile app, website or offline tool can request one chapter, one book or an entire translation. The same data feeds the reference and full-text services.
 
 ## Choose a version
@@ -12,7 +14,7 @@ The Bible API is the foundation of GetBible. It publishes Scripture as a predict
 | v2 | Existing integrations and a compact chapter/verse text format | [Bible v2](/api/bible/v2/) | `https://api.getbible.net/v2/` |
 | v3 | New reading and study experiences that can use source lexical and layout metadata | [Bible v3](/api/bible/v3/) | `https://api.getbible.net/v3/` |
 
-Both versions publish translation, book and chapter documents. Version 3 retains the familiar `text`, `chapter`, `verse` and `name` fields and adds optional source metadata: paragraph starts, word tokens, annotation spans, introductions and chapter editorial layout. Availability depends on the translation and its source; metadata is not invented for translations that lack it.
+Both versions publish translation, book and chapter documents. Version 3 retains the familiar `text`, `chapter`, `verse` and `name` fields and adds optional source metadata: paragraph starts, word tokens, annotation spans, introductions, footnotes and cross-references. Availability depends on the translation and its source; metadata is not invented for translations that lack it.
 
 The API version selects a data tree. It is separate from the version of the Python librarian package, the MCP package or the server deployment software. Keep the chosen API version in application configuration and cache keys. The [live version index](https://api.getbible.net/versions.json) identifies published trees and their contracts.
 
@@ -25,7 +27,7 @@ curl --fail-with-body --compressed \
 
 This returns John chapter 3 in the King James Version. `kjv` identifies the translation, `43` is the GetBible book number for John and `3` is the chapter. The response contains all verses in that chapter.
 
-For an individual verse or a selection of references, use the [Query API](/api/query/). For words and phrases, use the [Search API](/api/search/). The static Bible API does not accept `?verse=16`, `?q=faith` or other query parameters.
+For an individual verse or a selection of references, use the [Query API](/api/query/). For words and phrases, use the [Search API](/api/search/). Static paths select whole files. Only the [optional `_` parameter](/api/#access-tokens-and-caching) is accepted for changing a browser cache key.
 
 ## Discover data instead of guessing
 
@@ -61,7 +63,7 @@ Public calls work without registration. The live API advertises metered access b
 
 Use the returned `Cache-Control` and `ETag` headers. Revalidate a stored representation with `If-None-Match`; an unchanged representation can return `304` with no response body. `Last-Modified` and `If-Modified-Since` are also available on static documents. Read the actual headers instead of hardcoding a lifetime: deployed policy can differ from server defaults.
 
-Every JSON document has a sibling `.sha` file. For example, `/v3/kjv/43/3.sha` identifies the bytes of `/v3/kjv/43/3.json`. A checksum is a data change token; it is different from an HTTP validator and does not establish publisher identity. For persistent v2 Scripture caches, retain the relevant scope hashes and check at least weekly, as described in the [GetBible v2 cache policy](https://github.com/getbible/mcp/blob/main/site/v2/cache-policy.md). Replace changed text and its hash together.
+Every JSON document has a sibling `.sha` file. For example, `/v3/kjv/43/3.sha` identifies the bytes of `/v3/kjv/43/3.json`. A checksum is a data change token; it is different from an HTTP validator and does not establish publisher identity. Keep a matching hash for each translation, book or chapter you store. [Our CrossWire guide](/crosswire/#keep-your-application-in-sync) shows how to find the changed chapters and refresh your copies within the [cache policy](/tokens/#content-rights-and-caching).
 
 ## Browser applications
 

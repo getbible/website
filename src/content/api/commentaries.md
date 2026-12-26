@@ -4,6 +4,8 @@ Add historical commentary alongside scripture, from a single chapter through a c
 
 A commentary may cover a small selection of passages or an extensive part of scripture. Discover actual coverage through its book index; applications do not need to assume every commentary contains every book.
 
+Learn how [CrossWire and the SWORD Project](/crosswire/) supply these resources and how to keep downloaded works in sync.
+
 ## Start here
 
 ```bash
@@ -29,7 +31,7 @@ curl --fail --silent --show-error \
 | Upstream v1 documentation | [Version 1 documentation](https://commentaries.getbible.net/v1/) |
 | OpenAPI specification | [OpenAPI JSON](https://commentaries.getbible.net/v1/openapi.json) |
 | Builder source | [getbible/v1_study_builder](https://github.com/getbible/v1_study_builder) |
-| Generated data | [getbible/commentaries](https://github.com/getbible/commentaries) |
+| Published checksums | [hashes.json](https://commentaries.getbible.net/v1/hashes.json) |
 | Public support | [GetBible support](https://git.vdm.dev/getBible/support) |
 
 ## Choose the right download
