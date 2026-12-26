@@ -1,11 +1,19 @@
 # The builders behind the APIs
 
-GetBible's study and bookmark APIs are generated documents. Their builders turn source material into validated, versioned JSON trees, publish those files to dedicated repositories, and generate the OpenAPI contracts alongside the data. Applications consume the files without running a builder.
+Get Bible builds the Scripture and study APIs from [CrossWire’s SWORD modules](/crosswire/). The bookmark API draws on a separate collection of topics and verse references.
+
+Each builder publishes JSON files alongside an OpenAPI description. Applications can use these files directly.
 
 | Builder | Source | Published output | API guide |
 | --- | --- | --- | --- |
-| [Study Builder v1](https://github.com/getbible/v1_study_builder) | Approved CrossWire SWORD commentary and dictionary modules | [Commentaries](https://github.com/getbible/commentaries) and [dictionaries](https://github.com/getbible/dictionaries), under `v1/` | [Commentaries](/api/commentaries/), [Dictionaries](/api/dictionaries/) |
-| [Bookmark Builder v1](https://github.com/getbible/v1_bookmark_builder) | Reviewed topic, verse-link, and locale source files | [Bookmarks](https://github.com/getbible/bookmarks), under `v1/` | [Bookmarks](/api/bookmarks/) |
+| [Bible Builder v2](https://github.com/getbible/v2_builder) | CrossWire Bible modules read with PySword | Compact Scripture JSON and [public indexes and hashes](https://github.com/getbible/v2) | [Bible v2](/api/bible/v2/) |
+| [Bible Builder v3](https://github.com/getbible/v3_builder) | Approved Bible modules read with the SWORD engine | Scripture with word information, layout, notes and cross-references where available | [Bible v3](/api/bible/v3/) |
+| [Study Builder v1](https://github.com/getbible/v1_study_builder) | Approved CrossWire SWORD commentary and dictionary modules | [Commentary catalogue](https://commentaries.getbible.net/v1/commentaries.json) and [dictionary catalogue](https://dictionaries.getbible.net/v1/dictionaries.json) | [Commentaries](/api/commentaries/), [Dictionaries](/api/dictionaries/) |
+| [Bookmark Builder v1](https://github.com/getbible/v1_bookmark_builder) | Reviewed topic, verse-link, and locale source files | [Bookmark index](https://bookmarks.getbible.net/v1/index.json) and [topics](https://bookmarks.getbible.net/v1/topics.json) | [Bookmarks](/api/bookmarks/) |
+
+The [original Bible API v1](https://github.com/getbible/v1) explains why we changed how we distribute Scripture. When a module maintainer corrected a passage, readers of an independent copy could miss the correction. We now run the Bible and study builds monthly. If you store the results, you must [keep your copies in sync](/crosswire/) so those corrections reach your readers.
+
+The [sword-modules](https://github.com/getbible/sword-modules) repository contains the public tools we use to maintain a private backup of SWORD and its modules. We reserve that backup for recovery if CrossWire becomes unavailable. The builders normally fetch their modules directly from CrossWire.
 
 ## Study Builder v1
 
@@ -13,14 +21,18 @@ Study Builder converts licensed, policy-approved CrossWire commentary and dictio
 
 The builder uses the [Librarian](/project/librarian/) reference engine and Bible API v2 translation structure at build time. Numeric book, chapter, and verse coordinates come from the API rather than a separate hardcoded Bible shape. Module metadata records the selected versification, translation shape, naming language, and reference-resolution tables.
 
+For example, a dictionary entry can cite `Ge 4:2,8` in running text. The builder preserves those words and records `Genesis 4:2,8` in the entry’s `references`, with book 1, chapter 4 and verses 2 and 8. A reader can link the original citation to the [Query API](/api/query/) without having to interpret the abbreviation.
+
+The [redistribution policy](https://github.com/getbible/v1_study_builder#redistribution-policy) controls which modules the builder may publish. Each module’s `metadata.json` carries its source, licence, copyright and distribution notes.
+
 ### What the builder guarantees
 
 - The extraction stream is independently checked for version, record order, counts, byte lengths, hashes, and successful completion.
-- Public content is plain text, with paragraph structure and structured scripture references.
+- Plain text preserves paragraph breaks, reference labels and Unicode characters from the source markup. A Greek letter encoded as a character reference remains readable in both an individual entry and the complete download.
 - Commentary text shared across verse ranges is stored once per chapter, with explicit verse coverage.
 - Dictionary IDs are deterministic; duplicate definitions remain available as separate entries.
 - Every document is checked against its published JSON Schema before writing.
-- `hashes.json` describes every other generated document and the builder-owned paths.
+- `hashes.json` lists the path and SHA-256 checksum of every other generated document.
 - Unchanged module content rebuilds to identical bytes.
 - Failed individual modules are reported; previously verified output can be retained while other valid modules publish.
 - The default maximum individual document size is 95 MiB.
@@ -125,8 +137,8 @@ bash scripts/run-checks.sh
 | `normalize` | Rewrite already-valid sources into canonical formatting |
 | `build --output v1` | Generate the complete static tree atomically |
 | `build --output v1 --check` | Check whether existing output matches a fresh build |
-| `import-bundle --check` | Validate a robot contribution bundle without applying it |
-| `import-bundle` | Apply a valid contribution bundle to the source files |
+| `import-bundle --check exported.json` | Preview a [Telegram robot](/project/robot/) contribution without changing the source files |
+| `import-bundle exported.json` | Apply a valid contribution bundle to the source files |
 
 Validation failures return exit code 1 with the file and violated rule on standard error. Normalization is formatting, not a repair mechanism for invalid data.
 
@@ -136,35 +148,23 @@ The [data guide](https://github.com/getbible/v1_bookmark_builder/blob/main/docs/
 
 Every build produces discovery, topic summaries, full topic documents, aggregate catalogs, reverse verse indexes, locale documents, checksums, and OpenAPI 3.1.1. All canonical books and chapters have reverse-index files, even when their association maps are empty.
 
-`index.json.checksum` hashes the exact `all.json` bytes, and `catalog_version` advances when that content changes. `checksums.json` hashes every other generated file, including the OpenAPI description. Documentation changes therefore publish even if the catalog version remains unchanged.
+The `checksum` field in `index.json` hashes the exact `all.json` bytes, and `catalog_version` advances when that content changes. `checksums.json` records the SHA-256 of every other generated file, including the OpenAPI description. Documentation changes therefore publish even if the catalog version remains unchanged.
 
 The output is built beside the target and swapped in atomically. Identical input produces identical output. `build --check` detects stale or missing documents, including the generated specification.
 
 ### Automated publication and contributions
 
-The production workflow runs after pushes to `main` or `master`, and through manual dispatch. It uses Python 3.13, validates and builds the source, then pushes a signed change to the generated `getbible/bookmarks` repository only when output differs.
+The production workflow runs after pushes to `main` or `master`, and through manual dispatch. It uses Python 3.13 to validate and build the source, then signs and publishes an update only when the output changes.
 
 `run.sh` wraps source validation, building, and downstream git publication. Repository secrets supply the signing and deployment identity; the downstream repository and branch have optional overrides. These are builder publication credentials, not API consumer tokens.
 
 The API itself has no write or authentication endpoint. A human contribution uses a branch and pull request; an authorized application can prepare source changes through GitHub. See [contributing](https://github.com/getbible/v1_bookmark_builder/blob/main/docs/CONTRIBUTING.md), [publishing](https://github.com/getbible/v1_bookmark_builder/blob/main/docs/PUBLISHING.md), and [CLI reference](https://github.com/getbible/v1_bookmark_builder/blob/main/docs/CLI.md).
 
-## Support and source of truth
-
-All public questions, reports, and requests can go to the [shared GetBible support desk](https://git.vdm.dev/getBible/support).
-
-The generated OpenAPI document beside each API is the machine-readable contract for that tree. The builder source documents describe how the data is validated and published. Module-specific licenses and provenance travel with study metadata; the bookmark builder and catalog use Apache License 2.0.
-
-## Sources
-
-- [Study Builder source and contracts](https://github.com/getbible/v1_study_builder)
-- [Study production workflow](https://github.com/getbible/v1_study_builder/blob/main/.github/workflows/build.yml)
-- [Bookmark Builder source and catalog history](https://github.com/getbible/v1_bookmark_builder)
-- [Bookmark production workflow](https://github.com/getbible/v1_bookmark_builder/blob/main/.github/workflows/build.yml)
-- [Bookmark OpenAPI guide](https://github.com/getbible/v1_bookmark_builder/blob/main/docs/OPENAPI.md)
-
 ## Bible v2 builder
 
 The [v2 builder](https://github.com/getbible/v2_builder) creates the static Scripture tree used by [Bible API v2](/api/bible/v2/). It reads configured CrossWire SWORD modules and produces whole-translation, book and chapter JSON documents. The build adds discovery indexes, change checksums and a generated OpenAPI 3.1 description.
+
+The module determines which books appear. The builder consults the [edition and language tables](https://github.com/getbible/v2_builder/blob/main/conf/BOOK_NAME_SOURCES.md) for display names, giving the edition’s spelling priority. In German, for example, book 19 appears as *Psalm* in Elberfelder and *Psalmen* in Schlachter. Both editions keep the same book number.
 
 Two outputs serve different purposes:
 
@@ -185,7 +185,7 @@ bash ./run.sh --help
 
 Follow the [repository installation instructions](https://github.com/getbible/v2_builder#installation) before a complete build. Its implementation uses Python, PySword and shell helpers. `--bconf` selects the module-to-abbreviation map, `--api` chooses the output locations, `--hashonly` hashes existing data, and `--pull`/`--push` enable configured repository publication. A full catalogue build is substantially larger than fetching an API chapter; use the published API when you only need to consume Scripture.
 
-The project asks maintainers of distributed copies to refresh at least weekly, retain checksum handling and preserve the connection between source text and published hashes. Full Scripture repositories must follow the [builder's publication guidelines](https://github.com/getbible/v2_builder#guidelines); the hash companion is intended for public change verification. Report a public deployment through the central [GetBible support desk](https://git.vdm.dev/getBible/support).
+If you run your own v2 builder, follow the [builder’s publication guidelines](https://github.com/getbible/v2_builder#guidelines). Run it weekly, retain the hash generation steps and keep the full Scripture repository private. You can publish the hash companion for change verification. Report a public API deployment through the [Get Bible support desk](https://git.vdm.dev/getBible/support).
 
 [Source repository](https://github.com/getbible/v2_builder) · [Build workflow](https://github.com/getbible/v2_builder/actions/workflows/build.yml) · [v2 API guide](/api/bible/v2/) · [OpenAPI JSON](https://api.getbible.net/v2/openapi.json)
 
@@ -195,7 +195,9 @@ The [v3 builder](https://github.com/getbible/v3_builder) generates [Bible API v3
 
 The pipeline downloads approved modules, extracts one transient NDJSON contract per module, validates its framing and integrity, converts the data, writes indexes and hashes, generates OpenAPI and publishes configured output repositories. Temporary module archives, SWORD installations and extraction streams are discarded after the attempt. Those extraction internals are not copied into the public reading API.
 
-Version 3 preserves the core chapter/verse fields and adds source-derived `tokens`, `spans`, paragraph starts, introductions, book titles and chapter `editorial`. The same chapter editorial data is emitted in whole-translation, book and standalone chapter representations. Known book numbers remain stable; new source identities receive deterministic extension numbers. Books containing only titles or introductory material can be retained.
+Version 3 preserves the core chapter and verse fields and adds `tokens`, `spans`, paragraph starts, introductions and book titles where the source supplies them. Known book numbers remain stable. New books receive deterministic extension numbers, including books that contain only titles or introductory material.
+
+At chapter level, `editorial` can carry headings, paragraph ranges and complete footnotes. The optional `reference` field holds cross-references, even those inside a footnote. These fields are identical whether a reader downloads a chapter on its own or as part of a book or translation.
 
 ### Local validation build
 
@@ -243,3 +245,19 @@ python -m pytest tests_integration/ -v --run-integration
 The repository provides unit/integration CI, a native smoke workflow, full-catalogue validation, preview builds and a fresh KJV inspection workflow. Changes to emitted data belong with matching schema updates and conformance checks. New translation publication requires source rights review and explicit approval in the publication policy; the software licence does not relicense module content.
 
 [Source repository](https://github.com/getbible/v3_builder) · [Native pipeline](https://github.com/getbible/v3_builder/blob/master/docs/getbiblesword-pipeline.md) · [Output contract](https://github.com/getbible/v3_builder/blob/master/docs/static-output.md) · [Publication policy](https://github.com/getbible/v3_builder/blob/master/docs/publication-policy.md) · [v3 API guide](/api/bible/v3/) · [OpenAPI JSON](https://api.getbible.net/v3/openapi.json)
+
+## Support and source of truth
+
+The OpenAPI document beside each API describes its published files. Check the translation catalogue or study module metadata for attribution and distribution terms. The bookmark builder and its catalogue use Apache License 2.0. When you resolve a bookmark, the selected translation’s terms apply to the Scripture you display.
+
+To report a discrepancy, include the API version, translation or module name, exact reference or entry, and the URL you used in your [support request](https://git.vdm.dev/getBible/support).
+
+## Sources
+
+- [Bible v2 production workflow](https://github.com/getbible/v2_builder/blob/main/.github/workflows/build.yml)
+- [Bible v3 production workflow](https://github.com/getbible/v3_builder/blob/master/.github/workflows/build.yml)
+- [Study Builder source and contracts](https://github.com/getbible/v1_study_builder)
+- [Study production workflow](https://github.com/getbible/v1_study_builder/blob/main/.github/workflows/build.yml)
+- [Bookmark Builder source and catalog history](https://github.com/getbible/v1_bookmark_builder)
+- [Bookmark production workflow](https://github.com/getbible/v1_bookmark_builder/blob/main/.github/workflows/build.yml)
+- [Bookmark OpenAPI guide](https://github.com/getbible/v1_bookmark_builder/blob/main/docs/OPENAPI.md)
